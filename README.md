@@ -1,33 +1,39 @@
 # gclark.us
 
-Griffin Clark's personal blog, built with Astro 7 and edited through Keystatic.
+Griffin Clark's personal publishing monorepo, built with Astro 7 and edited
+through Keystatic.
 
-## The publishing model
+## Workspace layout
 
-- Public pages are pre-rendered by Astro.
-- Posts live in `src/content/posts` as readable Markdown with YAML frontmatter.
-- `/keystatic` provides create, read, update, and delete controls.
-- Local editing writes directly to the working tree.
-- Production editing commits changes through a GitHub App.
-- A Google Cloud Build trigger rebuilds and redeploys the site after each commit.
+```text
+apps/
+├── blog/   Public, pre-rendered Astro site
+└── cms/    Authenticated Astro + Keystatic writing desk
+```
+
+The blog owns the Markdown posts and uploaded images. The CMS edits those files
+through GitHub, so the public site has no database, login route, or CMS runtime.
 
 ## Local development
 
+Install dependencies once from the repository root:
+
 ```bash
 npm install
+```
+
+Run both apps:
+
+```bash
 npm run dev
 ```
 
-Open:
+- Blog: <http://127.0.0.1:4321>
+- Writing desk: <http://127.0.0.1:4322/keystatic>
 
-- Site: <http://localhost:4321>
-- Writing desk: <http://localhost:4321/keystatic>
-
-Local Keystatic is intentionally configured for filesystem storage, so saving a
-post changes files in this repository.
-
-After the GitHub App has been configured, use `npm run dev:github` when you want
-to test the same authenticated GitHub workflow used in production.
+The writing desk uses the same GitHub-backed workflow locally and in
+production. This keeps CMS writes scoped to `apps/blog` and makes local tests
+match production behavior.
 
 ## Checks
 
@@ -36,26 +42,27 @@ npm run check
 npm run build
 ```
 
-## Production environment
+## Production
 
-The container expects:
+Google Cloud Build creates and deploys two Cloud Run services:
+
+- `gclarkus-blog` serves the pre-rendered public site at `https://gclark.us`.
+- `gclarkus-cms` serves the writing desk at `https://cms.gclark.us/keystatic`.
+
+Saving a post in the production writing desk commits Markdown or images to this
+repository. A Cloud Build trigger then rebuilds both services, publishing the
+new static blog.
+
+The CMS expects these production values:
 
 ```text
-KEYSTATIC_STORAGE_KIND=github
 PUBLIC_KEYSTATIC_GITHUB_APP_SLUG=...
+PUBLIC_BLOG_URL=https://gclark.us
 KEYSTATIC_GITHUB_CLIENT_ID=...
 KEYSTATIC_GITHUB_CLIENT_SECRET=...
 KEYSTATIC_SECRET=...
 ```
 
-The three private values are stored in Google Secret Manager. The app slug is a
-public Cloud Build substitution. Production builds always use GitHub storage;
-regular local development continues to use the filesystem.
-
-## Deploying
-
-`cloudbuild.yaml` builds the container, pushes it to Artifact Registry, and
-deploys it to Cloud Run in `us-west1`. The production service scales to zero
-when idle and is capped at three instances.
-
-The canonical domain is `https://gclark.us`.
+The three private values are stored in Google Secret Manager. The GitHub App
+slug is public and passed to the CMS image as a Cloud Build substitution. Both
+Cloud Run services scale to zero when idle.

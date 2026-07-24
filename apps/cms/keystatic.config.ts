@@ -1,17 +1,13 @@
 import { collection, config, fields } from '@keystatic/core';
 
-const useGitHub =
-  import.meta.env.PROD || import.meta.env.PUBLIC_KEYSTATIC_STORAGE_KIND === 'github';
+const blogUrl = import.meta.env.PUBLIC_BLOG_URL || 'http://127.0.0.1:4321';
 
 export default config({
-  storage: useGitHub
-    ? {
-        kind: 'github',
-        repo: 'griffinclark/gclarkus-blog',
-      }
-    : {
-        kind: 'local',
-      },
+  storage: {
+    kind: 'github',
+    repo: 'griffinclark/gclarkus-blog',
+    pathPrefix: 'apps/blog',
+  },
   ui: {
     brand: { name: 'gclark.us — Writing desk' },
     navigation: {
@@ -25,7 +21,7 @@ export default config({
       slugField: 'title',
       columns: ['title', 'publishedOn', 'draft', 'featured'],
       format: { contentField: 'body' },
-      previewUrl: '/posts/{slug}/',
+      previewUrl: `${blogUrl}/posts/{slug}/`,
       schema: {
         title: fields.slug({
           name: {

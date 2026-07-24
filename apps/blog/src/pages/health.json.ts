@@ -1,4 +1,4 @@
-export const prerender = false;
+export const prerender = true;
 
 export function GET() {
   return new Response(JSON.stringify({ ok: true }), {

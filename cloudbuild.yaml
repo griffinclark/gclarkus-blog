@@ -1,37 +1,87 @@
 substitutions:
   _REGION: us-west1
-  _SERVICE: gclarkus-blog
+  _BLOG_SERVICE: gclarkus-blog
+  _CMS_SERVICE: gclarkus-cms
   _REPOSITORY: gclarkus
   _KEYSTATIC_GITHUB_APP_SLUG: ''
 
 steps:
-  - id: Build image
+  - id: Build blog image
     name: gcr.io/cloud-builders/docker
+    waitFor: ['-']
     args:
       - build
-      - --build-arg
-      - KEYSTATIC_STORAGE_KIND=github
-      - --build-arg
-      - PUBLIC_KEYSTATIC_GITHUB_APP_SLUG=${_KEYSTATIC_GITHUB_APP_SLUG}
+      - --file
+      - Dockerfile.blog
       - --tag
-      - ${_REGION}-docker.pkg.dev/$PROJECT_ID/${_REPOSITORY}/${_SERVICE}:$BUILD_ID
+      - ${_REGION}-docker.pkg.dev/$PROJECT_ID/${_REPOSITORY}/${_BLOG_SERVICE}:$BUILD_ID
       - .
 
-  - id: Push image
+  - id: Build CMS image
     name: gcr.io/cloud-builders/docker
+    waitFor: ['-']
+    args:
+      - build
+      - --file
+      - Dockerfile.cms
+      - --build-arg
+      - PUBLIC_KEYSTATIC_GITHUB_APP_SLUG=${_KEYSTATIC_GITHUB_APP_SLUG}
+      - --build-arg
+      - PUBLIC_BLOG_URL=https://gclark.us
+      - --tag
+      - ${_REGION}-docker.pkg.dev/$PROJECT_ID/${_REPOSITORY}/${_CMS_SERVICE}:$BUILD_ID
+      - .
+
+  - id: Push blog image
+    name: gcr.io/cloud-builders/docker
+    waitFor: ['Build blog image']
     args:
       - push
-      - ${_REGION}-docker.pkg.dev/$PROJECT_ID/${_REPOSITORY}/${_SERVICE}:$BUILD_ID
+      - ${_REGION}-docker.pkg.dev/$PROJECT_ID/${_REPOSITORY}/${_BLOG_SERVICE}:$BUILD_ID
 
-  - id: Deploy to Cloud Run
+  - id: Push CMS image
+    name: gcr.io/cloud-builders/docker
+    waitFor: ['Build CMS image']
+    args:
+      - push
+      - ${_REGION}-docker.pkg.dev/$PROJECT_ID/${_REPOSITORY}/${_CMS_SERVICE}:$BUILD_ID
+
+  - id: Deploy blog
     name: gcr.io/google.com/cloudsdktool/cloud-sdk:slim
+    waitFor: ['Push blog image']
     entrypoint: gcloud
     args:
       - run
       - deploy
-      - ${_SERVICE}
+      - ${_BLOG_SERVICE}
       - --image
-      - ${_REGION}-docker.pkg.dev/$PROJECT_ID/${_REPOSITORY}/${_SERVICE}:$BUILD_ID
+      - ${_REGION}-docker.pkg.dev/$PROJECT_ID/${_REPOSITORY}/${_BLOG_SERVICE}:$BUILD_ID
+      - --region
+      - ${_REGION}
+      - --platform
+      - managed
+      - --allow-unauthenticated
+      - --port
+      - '8080'
+      - --memory
+      - 256Mi
+      - --cpu
+      - '1'
+      - --min-instances
+      - '0'
+      - --max-instances
+      - '3'
+
+  - id: Deploy CMS
+    name: gcr.io/google.com/cloudsdktool/cloud-sdk:slim
+    waitFor: ['Push CMS image']
+    entrypoint: gcloud
+    args:
+      - run
+      - deploy
+      - ${_CMS_SERVICE}
+      - --image
+      - ${_REGION}-docker.pkg.dev/$PROJECT_ID/${_REPOSITORY}/${_CMS_SERVICE}:$BUILD_ID
       - --region
       - ${_REGION}
       - --platform
@@ -46,14 +96,15 @@ steps:
       - --min-instances
       - '0'
       - --max-instances
-      - '3'
+      - '2'
       - --set-env-vars
-      - KEYSTATIC_STORAGE_KIND=github,PUBLIC_KEYSTATIC_GITHUB_APP_SLUG=${_KEYSTATIC_GITHUB_APP_SLUG}
+      - PUBLIC_KEYSTATIC_GITHUB_APP_SLUG=${_KEYSTATIC_GITHUB_APP_SLUG},PUBLIC_BLOG_URL=https://gclark.us
       - --set-secrets
       - KEYSTATIC_GITHUB_CLIENT_ID=keystatic-github-client-id:latest,KEYSTATIC_GITHUB_CLIENT_SECRET=keystatic-github-client-secret:latest,KEYSTATIC_SECRET=keystatic-secret:latest
 
 images:
-  - ${_REGION}-docker.pkg.dev/$PROJECT_ID/${_REPOSITORY}/${_SERVICE}:$BUILD_ID
+  - ${_REGION}-docker.pkg.dev/$PROJECT_ID/${_REPOSITORY}/${_BLOG_SERVICE}:$BUILD_ID
+  - ${_REGION}-docker.pkg.dev/$PROJECT_ID/${_REPOSITORY}/${_CMS_SERVICE}:$BUILD_ID
 
 options:
   logging: CLOUD_LOGGING_ONLY
