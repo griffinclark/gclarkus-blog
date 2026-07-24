@@ -50,8 +50,10 @@ Google Cloud Build creates and deploys two Cloud Run services:
 - `gclarkus-cms` serves the writing desk at `https://cms.gclark.us/keystatic`.
 
 Saving a post in the production writing desk commits Markdown or images to this
-repository. A Cloud Build trigger then rebuilds both services, publishing the
-new static blog.
+repository. A GitHub Actions workflow then submits a Cloud Build that rebuilds
+both services and publishes the new static blog. It authenticates through
+repository- and branch-scoped Workload Identity Federation, so GitHub holds no
+long-lived Google Cloud key.
 
 The CMS expects these production values:
 
