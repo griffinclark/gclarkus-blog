@@ -1,0 +1,19 @@
+---
+import PostCard from '@components/PostCard.astro';
+import BaseLayout from '@layouts/BaseLayout.astro';
+import { getPublishedPosts } from '@lib/posts';
+
+const posts = await getPublishedPosts();
+---
+
+<BaseLayout title="Writing" description="The complete archive of writing from Griffin Clark.">
+  <header class="page-intro">
+    <p class="eyebrow">The archive</p>
+    <h1>Writing</h1>
+    <p>Notes, essays, working theories, and the occasional useful detour.</p>
+  </header>
+
+  <section class="archive" aria-label="All posts">
+    {posts.map((post, index) => <PostCard post={post} index={index} />)}
+  </section>
+</BaseLayout>

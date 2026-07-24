@@ -1,0 +1,31 @@
+---
+import PostCard from '@components/PostCard.astro';
+import BaseLayout from '@layouts/BaseLayout.astro';
+import { getAllTags, getPublishedPosts, slugifyTag } from '@lib/posts';
+
+export async function getStaticPaths() {
+  const posts = await getPublishedPosts();
+
+  return getAllTags(posts).map((tag) => ({
+    params: { tag: tag.slug },
+    props: {
+      name: tag.name,
+      posts: posts.filter((post) => post.data.tags.some((item) => slugifyTag(item) === tag.slug)),
+    },
+  }));
+}
+
+const { name, posts } = Astro.props;
+---
+
+<BaseLayout title={name} description={`Writing filed under ${name}.`}>
+  <header class="page-intro">
+    <p class="eyebrow">Filed under</p>
+    <h1>{name}</h1>
+    <p>{posts.length} {posts.length === 1 ? 'entry' : 'entries'} in this thread.</p>
+  </header>
+
+  <section class="archive" aria-label={`Posts tagged ${name}`}>
+    {posts.map((post, index) => <PostCard post={post} index={index} />)}
+  </section>
+</BaseLayout>

@@ -1,0 +1,15 @@
+{
+  "name": "Griffin Clark",
+  "short_name": "GC/US",
+  "start_url": "/",
+  "display": "standalone",
+  "background_color": "#f0eadc",
+  "theme_color": "#f0eadc",
+  "icons": [
+    {
+      "src": "/favicon.svg",
+      "sizes": "any",
+      "type": "image/svg+xml"
+    }
+  ]
+}

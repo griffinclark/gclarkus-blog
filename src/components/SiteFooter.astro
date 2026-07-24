@@ -1,0 +1,15 @@
+---
+import { SITE } from '@lib/site';
+---
+
+<footer class="site-footer">
+  <div>
+    <p class="site-footer__mark">{SITE.shortTitle}</p>
+    <p>A small, independently published corner of the web.</p>
+  </div>
+  <div class="site-footer__links">
+    <a href="/rss.xml">RSS feed</a>
+    <a href="/keystatic" rel="nofollow">Writing desk</a>
+    <span>© {new Date().getFullYear()} {SITE.author}</span>
+  </div>
+</footer>

@@ -1,0 +1,38 @@
+---
+import type { Post } from '@lib/posts';
+import { getPostHref, getReadingTime } from '@lib/posts';
+
+interface Props {
+  post: Post;
+  featured?: boolean;
+  index?: number;
+}
+
+const { post, featured = false, index = 0 } = Astro.props;
+const date = post.data.publishedOn.toLocaleDateString('en-US', {
+  month: 'short',
+  day: 'numeric',
+  year: 'numeric',
+  timeZone: 'UTC',
+});
+---
+
+<article class:list={['post-card', { 'post-card--featured': featured }]} style={`--delay: ${index * 70}ms`}>
+  {post.data.cover && (
+    <a class="post-card__image" href={getPostHref(post)} tabindex="-1" aria-hidden="true">
+      <img src={post.data.cover} alt="" loading={featured ? 'eager' : 'lazy'} />
+    </a>
+  )}
+  <div class="post-card__body">
+    <div class="post-card__meta">
+      <time datetime={post.data.publishedOn.toISOString()}>{date}</time>
+      <span aria-hidden="true">↗</span>
+      <span>{getReadingTime(post.body)} min</span>
+    </div>
+    <h2><a href={getPostHref(post)}>{post.data.title}</a></h2>
+    <p>{post.data.description}</p>
+    <ul class="tag-list" aria-label="Tags">
+      {post.data.tags.map((tag) => <li>{tag}</li>)}
+    </ul>
+  </div>
+</article>

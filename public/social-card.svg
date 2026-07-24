@@ -1,0 +1,9 @@
+<svg xmlns="http://www.w3.org/2000/svg" viewBox="0 0 1200 630">
+  <rect width="1200" height="630" fill="#f0eadc"/>
+  <path d="M0 52h1200M0 578h1200" stroke="#191815" stroke-width="2"/>
+  <path d="M70 92h1060M70 538h1060" stroke="#c9c0ae"/>
+  <text x="70" y="150" fill="#d43f2f" font-family="monospace" font-size="24" letter-spacing="4">GCLARK.US · PERSONAL FIELD NOTES</text>
+  <text x="70" y="360" fill="#191815" font-family="Georgia,serif" font-size="112" letter-spacing="-5">Ideas deserve</text>
+  <text x="70" y="465" fill="#d43f2f" font-family="Georgia,serif" font-size="112" font-style="italic" letter-spacing="-5">a place to land.</text>
+  <text x="960" y="560" fill="#191815" font-family="monospace" font-size="20">GC / US</text>
+</svg>
