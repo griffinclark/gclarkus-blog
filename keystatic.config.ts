@@ -1,6 +1,7 @@
 import { collection, config, fields } from '@keystatic/core';
 
-const useGitHub = import.meta.env.PROD || import.meta.env.MODE === 'github';
+const useGitHub =
+  import.meta.env.PROD || import.meta.env.PUBLIC_KEYSTATIC_STORAGE_KIND === 'github';
 
 export default config({
   storage: useGitHub
