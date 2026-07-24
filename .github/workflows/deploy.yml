@@ -38,5 +38,6 @@ jobs:
           gcloud builds submit
           --project=gclarkus-blog
           --config=cloudbuild.yaml
+          --gcs-source-staging-dir=gs://gclarkus-blog_cloudbuild/source
           --substitutions=_KEYSTATIC_GITHUB_APP_SLUG=griffinclark-keystatic
           .
