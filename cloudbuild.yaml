@@ -5,6 +5,8 @@ substitutions:
   _REPOSITORY: gclarkus
   _KEYSTATIC_GITHUB_APP_SLUG: ''
 
+serviceAccount: projects/gclarkus-blog/serviceAccounts/gclarkus-builder@gclarkus-blog.iam.gserviceaccount.com
+
 steps:
   - id: Build blog image
     name: gcr.io/cloud-builders/docker
