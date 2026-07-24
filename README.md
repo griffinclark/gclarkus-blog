@@ -67,4 +67,5 @@ KEYSTATIC_SECRET=...
 
 The three private values are stored in Google Secret Manager. The GitHub App
 slug is public and passed to the CMS image as a Cloud Build substitution. Both
-Cloud Run services scale to zero when idle.
+Cloud Run services scale to zero when idle. Each service has a dedicated
+runtime identity; only the CMS identity can read the three Keystatic secrets.

@@ -60,6 +60,8 @@ steps:
       - ${_REGION}
       - --platform
       - managed
+      - --service-account
+      - gclarkus-blog-runtime@$PROJECT_ID.iam.gserviceaccount.com
       - --allow-unauthenticated
       - --port
       - '8080'
@@ -86,6 +88,8 @@ steps:
       - ${_REGION}
       - --platform
       - managed
+      - --service-account
+      - gclarkus-cms-runtime@$PROJECT_ID.iam.gserviceaccount.com
       - --allow-unauthenticated
       - --port
       - '8080'
