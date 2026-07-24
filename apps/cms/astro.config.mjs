@@ -9,5 +9,13 @@ export default defineConfig({
   site: 'https://cms.gclark.us',
   output: 'server',
   adapter: node({ mode: 'standalone' }),
+  security: {
+    allowedDomains: [
+      {
+        protocol: 'https',
+        hostname: 'cms.gclark.us',
+      },
+    ],
+  },
   integrations: [react(), markdoc(), keystatic()],
 });
