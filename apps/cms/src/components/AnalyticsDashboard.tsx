@@ -92,9 +92,11 @@ function changeLabel(value: number | null | undefined) {
 }
 
 function formatDate(value: string) {
-  return new Intl.DateTimeFormat('en-US', { month: 'short', day: 'numeric' }).format(
-    new Date(`${value}T00:00:00Z`),
-  );
+  return new Intl.DateTimeFormat('en-US', {
+    month: 'short',
+    day: 'numeric',
+    timeZone: 'UTC',
+  }).format(new Date(`${value}T00:00:00Z`));
 }
 
 function SignalIcon({ name }: { name: 'eye' | 'session' | 'time' | 'read' }) {
@@ -156,13 +158,14 @@ function TrendChart({ data }: { data: AnalyticsReport['trend'] }) {
   const area = points.length
     ? `${path} L${points.at(-1)?.x},${height - inset.bottom} L${points[0].x},${height - inset.bottom} Z`
     : '';
+  const gridFractions = maximum < 2 ? [0, 1] : [0, 0.5, 1];
   const labelIndexes = [0, Math.floor((data.length - 1) / 2), data.length - 1]
     .filter((value, index, array) => value >= 0 && array.indexOf(value) === index);
 
   return (
     <div className="trend-chart">
       <svg role="img" aria-label="Consented page views over time" viewBox={`0 0 ${width} ${height}`}>
-        {[0, 0.5, 1].map((fraction) => {
+        {gridFractions.map((fraction) => {
           const y = inset.top + fraction * (height - inset.top - inset.bottom);
           return (
             <g key={fraction}>
