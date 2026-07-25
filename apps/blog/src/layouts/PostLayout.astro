@@ -29,7 +29,7 @@ const readingTime = getReadingTime(post.body);
       <a class="back-link" href="/posts/">← All writing</a>
       <div class="post__meta">
         <time datetime={post.data.publishedOn.toISOString()}>{published}</time>
-        <span aria-hidden="true">·</span>
+        <span aria-hidden="true">/</span>
         <span>{readingTime} min read</span>
       </div>
       <h1>{post.data.title}</h1>

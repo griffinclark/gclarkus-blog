@@ -3,10 +3,14 @@ import { SITE } from '@lib/site';
 ---
 
 <footer class="site-footer">
-  <p>© {new Date().getFullYear()} {SITE.author}</p>
+  <div class="site-footer__identity">
+    <strong>{SITE.author}</strong>
+    <span>Independent notes from the control plane.</span>
+  </div>
   <nav aria-label="Footer navigation">
     <a href="/subscribe/">Email updates</a>
     <a href="/rss.xml">RSS</a>
     <a href="https://cms.gclark.us/" rel="nofollow">Notebook</a>
   </nav>
+  <p>© {new Date().getFullYear()}</p>
 </footer>

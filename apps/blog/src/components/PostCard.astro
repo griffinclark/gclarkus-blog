@@ -14,19 +14,23 @@ const date = post.data.publishedOn.toLocaleDateString('en-US', {
   year: 'numeric',
   timeZone: 'UTC',
 });
+const indexLabel = String(index + 1).padStart(2, '0');
 ---
 
 <article class="post-card" style={`--delay: ${index * 45}ms`}>
-  <div class="post-card__meta">
-    <time datetime={post.data.publishedOn.toISOString()}>{date}</time>
-    <span aria-hidden="true">·</span>
-    <span>{getReadingTime(post.body)} min read</span>
+  <span class="post-card__index" aria-hidden="true">{indexLabel}</span>
+  <div class="post-card__body">
+    <div class="post-card__meta">
+      <time datetime={post.data.publishedOn.toISOString()}>{date}</time>
+      <span aria-hidden="true">/</span>
+      <span>{getReadingTime(post.body)} min read</span>
+    </div>
+    <h2><a href={getPostHref(post)}>{post.data.title}</a></h2>
+    <p>{post.data.description}</p>
+    <ul class="tag-list" aria-label="Tags">
+      {post.data.tags.map((tag) => (
+        <li><a href={`/tags/${slugifyTag(tag)}/`}>{tag}</a></li>
+      ))}
+    </ul>
   </div>
-  <h2><a href={getPostHref(post)}>{post.data.title}</a></h2>
-  <p>{post.data.description}</p>
-  <ul class="tag-list" aria-label="Tags">
-    {post.data.tags.map((tag) => (
-      <li><a href={`/tags/${slugifyTag(tag)}/`}>{tag}</a></li>
-    ))}
-  </ul>
 </article>

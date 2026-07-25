@@ -3,8 +3,8 @@
   "short_name": "Griffin Clark",
   "start_url": "/",
   "display": "standalone",
-  "background_color": "#fbfcfa",
-  "theme_color": "#fbfcfa",
+  "background_color": "#dfe0dd",
+  "theme_color": "#dfe0dd",
   "icons": [
     {
       "src": "/favicon.svg",
