@@ -1,10 +1,11 @@
 import { createReadStream } from 'node:fs';
 import { stat } from 'node:fs/promises';
 import { createServer } from 'node:http';
-import { extname, join, normalize } from 'node:path';
+import { extname, join, normalize, sep } from 'node:path';
 import { fileURLToPath } from 'node:url';
 
 const root = fileURLToPath(new URL('./dist/', import.meta.url));
+const immutableAssetsRoot = `${join(root, '_assets')}${sep}`;
 const port = Number(process.env.PORT || 8080);
 const mimeTypes = new Map([
   ['.css', 'text/css; charset=utf-8'],
@@ -52,7 +53,9 @@ createServer(async (request, response) => {
   response.statusCode = isNotFound ? 404 : 200;
   response.setHeader(
     'Cache-Control',
-    extname(file) === '.html' ? 'public, max-age=0, must-revalidate' : 'public, max-age=31536000, immutable',
+    file.startsWith(immutableAssetsRoot)
+      ? 'public, max-age=31536000, immutable'
+      : 'public, max-age=0, must-revalidate',
   );
   response.setHeader('Content-Type', mimeTypes.get(extname(file)) || 'application/octet-stream');
   response.setHeader('X-Content-Type-Options', 'nosniff');
