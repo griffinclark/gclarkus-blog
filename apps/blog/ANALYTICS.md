@@ -59,6 +59,16 @@ gcloud auth application-default login
 Raw and aggregate documents can also be inspected in the
 [Firestore data viewer](https://console.cloud.google.com/firestore/databases/-default-/data/panel/analytics_overview?project=gclarkus-blog).
 
+## Operations and cost
+
+An accepted batch writes its deduplicated raw events, one session summary, and
+the affected reporting roll-ups in a single transaction. The browser batches
+events and the ingestion endpoint rate-limits abusive clients, but detailed
+interaction tracking can still consume Firestore writes quickly. Firestore's
+free tier currently includes 20,000 document writes per day; monitor the
+[Firestore usage dashboard](https://console.cloud.google.com/firestore/databases/-default-/usage?project=gclarkus-blog)
+as traffic grows.
+
 ## Privacy boundary
 
 Analytics starts only after a reader allows it. Global Privacy Control and Do

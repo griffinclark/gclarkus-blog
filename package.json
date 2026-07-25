@@ -19,7 +19,8 @@
     "build:cms": "npm run build --workspace @gclarkus/cms",
     "check": "npm run check:blog && npm run check:cms",
     "check:blog": "npm run check --workspace @gclarkus/blog",
-    "check:cms": "npm run check --workspace @gclarkus/cms"
+    "check:cms": "npm run check --workspace @gclarkus/cms",
+    "analytics": "npm run analytics --workspace @gclarkus/blog --"
   },
   "devDependencies": {
     "@astrojs/check": "^0.9.9",
