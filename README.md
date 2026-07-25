@@ -29,7 +29,7 @@ npm run dev
 ```
 
 - Blog: <http://127.0.0.1:4321>
-- Writing desk: <http://127.0.0.1:4322/keystatic>
+- Notebook: <http://127.0.0.1:4322/>
 
 The writing desk uses the same GitHub-backed workflow locally and in
 production. This keeps CMS writes scoped to `apps/blog` and makes local tests
@@ -47,7 +47,7 @@ npm run build
 Google Cloud Build creates and deploys two Cloud Run services:
 
 - `gclarkus-blog` serves the pre-rendered public site at `https://gclark.us`.
-- `gclarkus-cms` serves the writing desk at `https://cms.gclark.us/keystatic`.
+- `gclarkus-cms` serves the notebook at `https://cms.gclark.us/`.
 
 Saving a post in the production writing desk commits Markdown or images to this
 repository. A GitHub Actions workflow then submits a Cloud Build that rebuilds
