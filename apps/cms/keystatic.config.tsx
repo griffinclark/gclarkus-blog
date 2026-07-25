@@ -1,6 +1,84 @@
 import { collection, config, fields } from '@keystatic/core';
+import { block } from '@keystatic/core/content-components';
 
 const blogUrl = import.meta.env.PUBLIC_BLOG_URL || 'http://127.0.0.1:4321';
+
+function getVideoEmbedUrl(source: string | null) {
+  if (!source) return null;
+
+  try {
+    const url = new URL(source);
+    const hostname = url.hostname.replace(/^www\./, '');
+    let videoId = '';
+
+    if (hostname === 'youtu.be') {
+      videoId = url.pathname.split('/').filter(Boolean)[0] || '';
+    } else if (hostname === 'youtube.com' || hostname.endsWith('.youtube.com')) {
+      videoId =
+        url.searchParams.get('v') ||
+        url.pathname.match(/^\/(?:embed|shorts)\/([^/?#]+)/)?.[1] ||
+        '';
+    }
+
+    if (/^[A-Za-z0-9_-]{6,}$/.test(videoId)) {
+      return `https://www.youtube-nocookie.com/embed/${videoId}`;
+    }
+
+    if (hostname === 'vimeo.com' || hostname.endsWith('.vimeo.com')) {
+      const vimeoId = url.pathname.match(/\/(?:video\/)?(\d+)/)?.[1] || '';
+      if (/^\d+$/.test(vimeoId)) {
+        return `https://player.vimeo.com/video/${vimeoId}`;
+      }
+    }
+  } catch {
+    return null;
+  }
+
+  return null;
+}
+
+function VideoPreview({
+  value,
+}: {
+  value: { readonly url: string | null; readonly title: string; readonly caption: string };
+}) {
+  const embedUrl = getVideoEmbedUrl(value.url);
+
+  return (
+    <figure
+      style={{
+        margin: 0,
+        overflow: 'hidden',
+        border: '1px solid color-mix(in srgb, currentColor 18%, transparent)',
+        borderRadius: 10,
+        background: 'color-mix(in srgb, currentColor 5%, transparent)',
+      }}
+    >
+      {embedUrl ? (
+        <iframe
+          allow="accelerometer; autoplay; clipboard-write; encrypted-media; gyroscope; picture-in-picture; web-share"
+          allowFullScreen
+          loading="lazy"
+          src={embedUrl}
+          style={{ display: 'block', width: '100%', aspectRatio: '16 / 9', border: 0 }}
+          title={value.title || 'Video preview'}
+        />
+      ) : (
+        <div style={{ padding: 24 }}>
+          <strong>{value.title || 'Video'}</strong>
+          <p style={{ margin: '8px 0 0', opacity: 0.7 }}>
+            Paste a YouTube or Vimeo link to preview it here.
+          </p>
+        </div>
+      )}
+      {value.caption && (
+        <figcaption style={{ padding: '12px 16px', fontSize: 14, opacity: 0.72 }}>
+          {value.caption}
+        </figcaption>
+      )}
+    </figure>
+  );
+}
 
 function NotebookMark({ colorScheme }: { colorScheme: 'light' | 'dark' }) {
   const ink = colorScheme === 'dark' ? '#f2f1ee' : '#2f2f2f';
@@ -76,6 +154,7 @@ export default config({
         publishedOn: fields.date({
           label: 'Publish on',
           description: 'Future-dated posts stay hidden until the next build after this date.',
+          defaultValue: { kind: 'today' },
           validation: { isRequired: true },
         }),
         tags: fields.array(fields.text({ label: 'Tag' }), {
@@ -95,7 +174,30 @@ export default config({
         }),
         body: fields.markdoc({
           label: 'Page',
-          extension: 'md',
+          extension: 'mdoc',
+          components: {
+            video: block({
+              label: 'Video',
+              description: 'Embed a YouTube or Vimeo video.',
+              schema: {
+                url: fields.url({
+                  label: 'Video link',
+                  description: 'Paste a YouTube or Vimeo URL.',
+                  validation: { isRequired: true },
+                }),
+                title: fields.text({
+                  label: 'Title',
+                  description: 'Describes the video for screen readers.',
+                }),
+                caption: fields.text({
+                  label: 'Caption',
+                  description: 'Optional context shown below the video.',
+                  multiline: true,
+                }),
+              },
+              ContentView: VideoPreview,
+            }),
+          },
           options: {
             image: {
               directory: 'public/images/posts',
