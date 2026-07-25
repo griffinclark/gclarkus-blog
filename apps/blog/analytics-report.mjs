@@ -62,7 +62,9 @@ async function readDateRange(collectionName) {
 }
 
 function percent(numerator, denominator) {
-  return denominator ? `${((numerator / denominator) * 100).toFixed(1)}%` : '—';
+  return number(denominator)
+    ? `${((number(numerator) / number(denominator)) * 100).toFixed(1)}%`
+    : '—';
 }
 
 function duration(milliseconds) {
