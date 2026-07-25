@@ -1,0 +1,116 @@
+<aside
+  class="analytics-consent"
+  data-analytics-consent
+  aria-labelledby="analytics-consent-title"
+  hidden
+>
+  <div>
+    <p class="analytics-consent__eyebrow">Reader telemetry / Your call</p>
+    <h2 id="analytics-consent-title">Help me see what resonates?</h2>
+    <p>
+      I use first-party analytics to understand readership, attention, searches,
+      and subscription flow. No advertising, fingerprinting, or cross-site tracking.
+    </p>
+    <a href="/privacy/">See exactly what is measured</a>
+  </div>
+  <div class="analytics-consent__actions">
+    <button type="button" data-analytics-decline>No thanks</button>
+    <button type="button" data-analytics-accept>Allow analytics</button>
+  </div>
+</aside>
+
+<style>
+  .analytics-consent {
+    position: fixed;
+    z-index: 90;
+    right: clamp(14px, 3vw, 34px);
+    bottom: clamp(14px, 3vw, 30px);
+    display: grid;
+    width: min(620px, calc(100vw - 28px));
+    grid-template-columns: minmax(0, 1fr) auto;
+    gap: 24px;
+    align-items: end;
+    padding: 24px;
+    border: 1px solid var(--code-ink);
+    background: var(--code);
+    box-shadow: 7px 7px 0 var(--signal);
+    color: var(--code-ink);
+  }
+
+  .analytics-consent[hidden] {
+    display: none;
+  }
+
+  .analytics-consent__eyebrow {
+    margin: 0 0 8px;
+    color: var(--signal);
+    font-size: 0.57rem;
+    font-weight: 700;
+    letter-spacing: 0.1em;
+    text-transform: uppercase;
+  }
+
+  h2 {
+    margin: 0;
+    color: inherit;
+    font-size: 1.05rem;
+    letter-spacing: -0.04em;
+    line-height: 1.2;
+  }
+
+  div > p:not(.analytics-consent__eyebrow) {
+    max-width: 56ch;
+    margin: 9px 0 7px;
+    color: color-mix(in srgb, var(--code-ink) 70%, transparent);
+    font-size: 0.67rem;
+    line-height: 1.55;
+  }
+
+  a {
+    color: var(--signal);
+    font-size: 0.61rem;
+  }
+
+  .analytics-consent__actions {
+    display: grid;
+    gap: 8px;
+  }
+
+  button {
+    min-height: 40px;
+    padding: 0 13px;
+    border: 1px solid color-mix(in srgb, var(--code-ink) 52%, transparent);
+    border-radius: 0;
+    background: transparent;
+    color: var(--code-ink);
+    cursor: pointer;
+    font: 700 0.59rem/1 var(--mono);
+    letter-spacing: 0.04em;
+    text-transform: uppercase;
+    white-space: nowrap;
+  }
+
+  button:last-child {
+    border-color: var(--signal);
+    background: var(--signal);
+    color: #101211;
+  }
+
+  button:hover {
+    border-color: var(--code-ink);
+    background: var(--code-ink);
+    color: var(--code);
+  }
+
+  @media (max-width: 620px) {
+    .analytics-consent {
+      grid-template-columns: 1fr;
+      gap: 18px;
+      padding: 21px;
+    }
+
+    .analytics-consent__actions {
+      grid-template-columns: 1fr 1fr;
+    }
+  }
+</style>

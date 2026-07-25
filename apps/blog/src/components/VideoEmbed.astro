@@ -50,9 +50,15 @@ function resolveVideo(source: string) {
 }
 
 const { embedUrl, sourceUrl } = resolveVideo(source);
+const videoProvider = embedUrl?.includes('youtube') ? 'youtube' : embedUrl?.includes('vimeo') ? 'vimeo' : 'other';
 ---
 
-<figure class="video-embed">
+<figure
+  class="video-embed"
+  data-analytics-video
+  data-video-provider={videoProvider}
+  data-video-title={title}
+>
   {
     embedUrl ? (
       <div class="video-embed__frame">

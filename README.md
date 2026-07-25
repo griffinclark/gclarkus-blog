@@ -29,7 +29,7 @@ npm run dev
 ```
 
 - Blog: <http://127.0.0.1:4321>
-- Notebook: <http://127.0.0.1:4322/>
+- Blog: <http://127.0.0.1:4322/>
 
 The writing desk uses the same GitHub-backed workflow locally and in
 production. This keeps CMS writes scoped to `apps/blog` and makes local tests
@@ -47,7 +47,7 @@ npm run build
 Google Cloud Build creates and deploys two Cloud Run services:
 
 - `gclarkus-blog` serves the pre-rendered public site at `https://gclark.us`.
-- `gclarkus-cms` serves the notebook at `https://cms.gclark.us/`.
+- `gclarkus-cms` serves the blog at `https://cms.gclark.us/`.
 
 Saving a post in the production writing desk commits Markdown or images to this
 repository. A GitHub Actions workflow then submits a Cloud Build that rebuilds
@@ -71,3 +71,34 @@ Cloud Run services scale to zero when idle. Each service has a dedicated
 runtime identity; only the CMS identity can read the three Keystatic secrets.
 Cloud Build also runs as a dedicated deployment identity instead of the
 project's default Editor service account.
+
+## Subscriber profiles
+
+The public subscribe form stores reader profiles in the `subscribers`
+collection of the `(default)` Firestore database in the `gclarkus-blog` Google
+Cloud project. Each document is keyed by a SHA-256 hash of the normalized email
+address so repeat subscriptions update the same record.
+
+Records include the email, selected reader type, optional “Other” description,
+source, delivery provider, and created/updated timestamps. The blog handles
+writes through `/api/subscribers` using its Cloud Run service identity; no
+Firestore credentials or write permissions are exposed to the browser.
+
+Review subscriber records in the
+[Firestore data viewer](https://console.cloud.google.com/firestore/databases/-default-/data/panel/subscribers?project=gclarkus-blog).
+
+## Readership analytics
+
+Consented, first-party analytics are collected through `/api/analytics` and
+stored in the same Firestore database. Raw events support journey analysis;
+daily, page, referrer, campaign, search, and subscription-funnel collections
+provide ready-to-read rollups.
+
+Run a private report with:
+
+```bash
+npm run analytics -- --days=30
+```
+
+Metric definitions, collection names, retention, and privacy boundaries are
+documented in [`apps/blog/ANALYTICS.md`](apps/blog/ANALYTICS.md).

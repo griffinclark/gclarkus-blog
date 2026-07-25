@@ -89,7 +89,7 @@ function VideoPreview({
   );
 }
 
-function NotebookMark({ colorScheme }: { colorScheme: 'light' | 'dark' }) {
+function BlogMark({ colorScheme }: { colorScheme: 'light' | 'dark' }) {
   const ink = colorScheme === 'dark' ? '#f2f1ee' : '#2f2f2f';
   const paper = colorScheme === 'dark' ? '#252525' : '#ffffff';
 
@@ -123,8 +123,8 @@ export default config({
   },
   ui: {
     brand: {
-      name: "Griffin's notebook",
-      mark: NotebookMark,
+      name: "Griffin's blog",
+      mark: BlogMark,
     },
     navigation: {
       Workspace: ['posts'],

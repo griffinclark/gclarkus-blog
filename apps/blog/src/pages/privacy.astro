@@ -1,0 +1,73 @@
+---
+import BaseLayout from '@layouts/BaseLayout.astro';
+---
+
+<BaseLayout
+  title="Privacy"
+  description="How gclark.us handles subscriptions and first-party readership analytics."
+  pageType="privacy"
+>
+  <article class="content-page privacy-page">
+    <header class="page-intro">
+      <p class="eyebrow">Privacy / Plain English</p>
+      <h1>What this site remembers.</h1>
+      <p>
+        This is a personal blog, not an advertising network. The site collects
+        enough information to understand what readers find useful and to deliver
+        email updates—without selling data or following anyone across the web.
+      </p>
+    </header>
+
+    <div class="prose privacy-page__body">
+      <h2>Readership analytics</h2>
+      <p>
+        If you allow analytics, this site assigns a random first-party visitor
+        identifier and a 30-minute session identifier. They are used only for
+        gclark.us and are stored in this site’s private Google Cloud Firestore
+        database.
+      </p>
+      <p>The analytics system records:</p>
+      <ul>
+        <li>Pages viewed, referring site, and campaign tags such as UTM parameters.</li>
+        <li>Reading depth, active time, link clicks, searches, copies, and video visibility.</li>
+        <li>The subscription funnel, excluding the email address from analytics events.</li>
+        <li>
+          Coarse device context such as mobile/desktop, viewport range, language,
+          time zone, theme, reduced-motion preference, and connection category.
+        </li>
+        <li>Performance measures such as loading time, layout shift, and interaction delay.</li>
+      </ul>
+
+      <h2>What is not collected</h2>
+      <p>
+        The analytics system does not store raw IP addresses, browser fingerprints,
+        keystrokes, copied text, precise location, advertising identifiers, or
+        activity on other websites. Search terms are recorded only after analytics
+        is allowed, so avoid putting sensitive information into search.
+      </p>
+
+      <h2>Retention and control</h2>
+      <p>
+        Raw events, pseudonymous sessions, and search terms expire after 400 days.
+        Aggregate page and traffic counts may be retained longer because they do
+        not contain visitor identifiers. Your analytics choice is remembered for
+        six months, and the visitor identifier expires after roughly thirteen months.
+      </p>
+      <p>
+        Global Privacy Control and browser “Do Not Track” signals disable analytics.
+        You can also change your choice at any time.
+      </p>
+      <button class="button-link privacy-page__settings" type="button" data-analytics-settings>
+        Change analytics settings
+      </button>
+
+      <h2>Email subscriptions</h2>
+      <p>
+        When you subscribe, your email and reader profile are stored privately in
+        Firestore and passed to Buttondown for email delivery. Analytics records
+        the funnel step and selected reader type, but never includes the email
+        address in analytics events.
+      </p>
+    </div>
+  </article>
+</BaseLayout>

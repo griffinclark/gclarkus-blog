@@ -5,12 +5,15 @@ import { SITE } from '@lib/site';
 <footer class="site-footer">
   <div class="site-footer__identity">
     <strong>{SITE.author}</strong>
-    <span>Independent notes from the control plane.</span>
+    <span>Independent notes on the systems behind coding agents.</span>
   </div>
   <nav aria-label="Footer navigation">
     <a href="/subscribe/">Email updates</a>
-    <a href="/rss.xml">RSS</a>
-    <a href="https://cms.gclark.us/" rel="nofollow">Notebook</a>
+    <a href="/privacy/">Privacy</a>
+    <a href="https://cms.gclark.us/" rel="nofollow">Blog</a>
+    <button class="analytics-settings" type="button" data-analytics-settings>
+      Analytics settings
+    </button>
   </nav>
   <p>© {new Date().getFullYear()}</p>
 </footer>

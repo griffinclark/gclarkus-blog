@@ -1,0 +1,109 @@
+diff --git a/node_modules/@keystatic/core/dist/keystatic-core-ui.js b/node_modules/@keystatic/core/dist/keystatic-core-ui.js
+index da052ad..fbce9fe 100644
+--- a/node_modules/@keystatic/core/dist/keystatic-core-ui.js
++++ b/node_modules/@keystatic/core/dist/keystatic-core-ui.js
+@@ -2130,7 +2130,7 @@ function useDeleteItem(args) {
+     try {
+       const unscopedTree = unscopedTreeData.kind === 'loaded' ? unscopedTreeData.data.tree : undefined;
+       if (!unscopedTree) return false;
+-      if (args.storage.kind === 'github' && repoInfo && !repoInfo.hasWritePermission && appSlug !== null && appSlug !== void 0 && appSlug.value) {
++      if (args.config.storage.kind === 'github' && repoInfo && !repoInfo.hasWritePermission && appSlug !== null && appSlug !== void 0 && appSlug.value) {
+         setState({
+           kind: 'needs-fork'
+         });
+@@ -2141,36 +2141,67 @@ function useDeleteItem(args) {
+       });
+       const deletions = args.initialFiles.map(x => {
+         var _getPathPrefix2;
+-        return ((_getPathPrefix2 = getPathPrefix(args.storage)) !== null && _getPathPrefix2 !== void 0 ? _getPathPrefix2 : '') + x;
++        return ((_getPathPrefix2 = getPathPrefix(args.config.storage)) !== null && _getPathPrefix2 !== void 0 ? _getPathPrefix2 : '') + x;
+       });
+       const updatedTree = await updateTreeWithChanges(unscopedTree, {
+         additions: [],
+         deletions
+       });
+       await hydrateTreeCacheWithEntries(updatedTree.entries);
+-      if (args.storage.kind === 'github' || args.storage.kind === 'cloud') {
++      if (args.config.storage.kind === 'github' || args.config.storage.kind === 'cloud') {
+         if (!repoInfo) {
+           throw new Error('Repo info not loaded');
+         }
+-        const {
+-          error
+-        } = await mutate({
+-          input: {
+-            branch: {
+-              repositoryNameWithOwner: `${repoInfo.owner}/${repoInfo.name}`,
+-              branchName: currentBranch
+-            },
+-            message: {
+-              headline: `Delete ${args.basePath}`
+-            },
+-            expectedHeadOid: baseCommit,
+-            fileChanges: {
+-              deletions: deletions.map(path => ({
+-                path
+-              }))
++        const runMutation = expectedHeadOid => mutate({
++            input: {
++              branch: {
++                repositoryNameWithOwner: `${repoInfo.owner}/${repoInfo.name}`,
++                branchName: currentBranch
++              },
++              message: {
++                headline: `Delete ${args.basePath}`
++              },
++              expectedHeadOid,
++              fileChanges: {
++                deletions: deletions.map(path => ({
++                  path
++                }))
++              }
+             }
+-          }
+         });
++        let result = await runMutation(baseCommit);
++        const gqlError = result.error === null || result.error === void 0 || result.error.graphQLErrors[0] === null || result.error.graphQLErrors[0] === void 0 ? void 0 : result.error.graphQLErrors[0].originalError;
++        if (gqlError && 'type' in gqlError && gqlError.type === 'STALE_DATA') {
++          var _refData$data;
++          const refData = await createUrqlClient(args.config).query(FetchRef, {
++            owner: repoInfo.owner,
++            name: repoInfo.name,
++            ref: `refs/heads/${currentBranch}`
++          }).toPromise();
++          const target = (_refData$data = refData.data) === null || _refData$data === void 0 || (_refData$data = _refData$data.repository) === null || _refData$data === void 0 || (_refData$data = _refData$data.ref) === null || _refData$data === void 0 ? void 0 : _refData$data.target;
++          if (!target) {
++            throw new Error('Branch not found');
++          }
++          const latestTree = (await fetchGitHubTreeData(target.oid, args.config)).tree;
++          const latestNodes = deletions.map(path => getTreeNodeAtPath(latestTree, path));
++          if (latestNodes.every(node => !node)) {
++            setState({
++              kind: 'updated'
++            });
++            return true;
++          }
++          const entryIsUnchanged = deletions.every((path, index) => {
++            var _getTreeNodeAtPath, _latestNodes$index;
++            return ((_getTreeNodeAtPath = getTreeNodeAtPath(unscopedTree, path)) === null || _getTreeNodeAtPath === void 0 ? void 0 : _getTreeNodeAtPath.entry.sha) === ((_latestNodes$index = latestNodes[index]) === null || _latestNodes$index === void 0 ? void 0 : _latestNodes$index.entry.sha);
++          });
++          if (!entryIsUnchanged) {
++            throw new Error('This entry changed since it was opened. Reload the page before deleting it.');
++          }
++          result = await runMutation(target.oid);
++        }
++        const {
++          error
++        } = result;
+         if (error !== null && error !== void 0 && error.graphQLErrors.some(err_0 => 'type' in err_0 && err_0.type === 'FORBIDDEN' && err_0.message === 'Resource not accessible by integration')) {
+           throw new Error(`The GitHub App is unable to commit to the repository. Please ensure that the Keystatic GitHub App is installed in the GitHub repository ${repoInfo.owner}/${repoInfo.name}`);
+         }
+@@ -2956,7 +2987,7 @@ function ItemPageInner(props) {
+   if ($[11] !== props.initialFiles || $[12] !== config.storage || $[13] !== currentBasePath) {
+     t3 = {
+       initialFiles: props.initialFiles,
+-      storage: config.storage,
++      config: config,
+       basePath: currentBasePath
+     };
+     $[11] = props.initialFiles;

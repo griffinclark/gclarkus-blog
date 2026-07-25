@@ -1,4 +1,5 @@
 ---
+import AnalyticsConsent from '@components/AnalyticsConsent.astro';
 import SiteFooter from '@components/SiteFooter.astro';
 import SiteHeader from '@components/SiteHeader.astro';
 import { SITE } from '@lib/site';
@@ -9,6 +10,9 @@ interface Props {
   description?: string;
   image?: string;
   article?: boolean;
+  searchAssets?: boolean;
+  pageType?: string;
+  postSlug?: string;
 }
 
 const {
@@ -16,13 +20,16 @@ const {
   description = SITE.description,
   image = '/social-card.jpg',
   article = false,
+  searchAssets = false,
+  pageType,
+  postSlug,
 } = Astro.props;
-const pageTitle = title ? `${title} — ${SITE.title}` : `${SITE.title} — ${SITE.description}`;
+const pageTitle = title ? `${title} — ${SITE.title}` : `${SITE.title} — ${SITE.tagline}`;
 const canonical = new URL(Astro.url.pathname, SITE.url);
 const socialImage = new URL(image, SITE.url);
 const usesDefaultSocialImage = image === '/social-card.jpg';
 const socialImageAlt = usesDefaultSocialImage
-  ? 'Griffin Clark crest with a heraldic griffin and G monogram.'
+  ? 'Griffin Clark — The systems behind the agents.'
   : pageTitle;
 const rssUrl = new URL('/rss.xml', Astro.site ?? SITE.url);
 ---
@@ -44,6 +51,12 @@ const rssUrl = new URL('/rss.xml', Astro.site ?? SITE.url);
     <link rel="alternate" type="application/rss+xml" title={`${SITE.title} RSS`} href={rssUrl} />
     <link rel="sitemap" href="/sitemap-index.xml" />
     <link rel="manifest" href="/site.webmanifest" />
+    {searchAssets && (
+      <>
+        <link rel="stylesheet" href="/pagefind/pagefind-component-ui.css" />
+        <script is:inline type="module" src="/pagefind/pagefind-component-ui.js"></script>
+      </>
+    )}
     <meta property="og:type" content={article ? 'article' : 'website'} />
     <meta property="og:title" content={pageTitle} />
     <meta property="og:description" content={description} />
@@ -76,7 +89,7 @@ const rssUrl = new URL('/rss.xml', Astro.site ?? SITE.url);
       })();
     </script>
   </head>
-  <body>
+  <body data-page-type={pageType} data-post-slug={postSlug}>
     <a class="skip-link" href="#main">Skip to content</a>
     <div class="page-shell">
       <SiteHeader />
@@ -85,5 +98,7 @@ const rssUrl = new URL('/rss.xml', Astro.site ?? SITE.url);
       </main>
       <SiteFooter />
     </div>
+    <AnalyticsConsent />
+    <script src="../scripts/analytics.ts"></script>
   </body>
 </html>

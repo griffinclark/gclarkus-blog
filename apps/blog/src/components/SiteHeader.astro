@@ -3,6 +3,7 @@ const currentPath = Astro.url.pathname;
 const links = [
   { href: '/posts/', label: 'Writing' },
   { href: '/about/', label: 'About' },
+  { href: '/search/', label: 'Search', search: true },
   { href: '/subscribe/', label: 'Subscribe', action: true },
 ];
 ---
@@ -22,7 +23,7 @@ const links = [
     </span>
     <span class="wordmark__copy">
       <strong>Griffin Clark</strong>
-      <small>software / systems / practice</small>
+      <small>coding agents / systems / practice</small>
     </span>
   </a>
 
@@ -33,6 +34,7 @@ const links = [
         href={link.href}
         aria-current={currentPath.startsWith(link.href) ? 'page' : undefined}
       >
+        {link.search && <span class="nav-search-icon" aria-hidden="true"></span>}
         {link.label}
       </a>
     ))}
@@ -55,5 +57,8 @@ const links = [
       'content',
       next === 'dark' ? '#101211' : '#dfe0dd',
     );
+    document.dispatchEvent(new CustomEvent('gc:analytics', {
+      detail: { name: 'theme_change', properties: { theme: next } },
+    }));
   });
 </script>

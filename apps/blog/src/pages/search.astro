@@ -1,0 +1,29 @@
+---
+import BaseLayout from '@layouts/BaseLayout.astro';
+---
+
+<BaseLayout
+  title="Search"
+  description="Search Griffin Clark’s writing by title, topic, or phrase."
+  searchAssets
+>
+  <section class="search-page" aria-label="Search writing">
+    <div class="search-panel">
+      <pagefind-config
+        bundle-path="/pagefind/"
+        excerpt-length="30"
+        lang="en"
+      ></pagefind-config>
+      <pagefind-input
+        placeholder="Search posts…"
+        debounce="160"
+        autofocus
+      ></pagefind-input>
+      <pagefind-summary></pagefind-summary>
+    </div>
+
+    <div class="search-results">
+      <pagefind-results max-sub-results="2"></pagefind-results>
+    </div>
+  </section>
+</BaseLayout>

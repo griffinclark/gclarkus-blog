@@ -1,6 +1,7 @@
 {
   "name": "Griffin Clark",
   "short_name": "Griffin Clark",
+  "description": "The systems behind coding agents: context, tools, skills, and philosophy.",
   "start_url": "/",
   "display": "standalone",
   "background_color": "#dfe0dd",

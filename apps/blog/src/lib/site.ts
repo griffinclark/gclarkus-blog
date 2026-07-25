@@ -1,6 +1,7 @@
 export const SITE = {
   title: 'Griffin Clark',
-  description: 'Notes on software, systems, creative practice, and the structure beneath the obvious.',
+  tagline: 'The systems behind the agents.',
+  description: 'I design the context, tools, skills, and philosophy that shape how coding agents work.',
   url: 'https://gclark.us',
   author: 'Griffin Clark',
   email: '',
