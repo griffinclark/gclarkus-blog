@@ -3,6 +3,15 @@ import { block } from '@keystatic/core/content-components';
 
 const blogUrl = import.meta.env.PUBLIC_BLOG_URL || 'http://127.0.0.1:4321';
 
+function slugifyTitle(title: string) {
+  return title
+    .toLowerCase()
+    .normalize('NFKD')
+    .replace(/[\u0300-\u036f]/g, '')
+    .replace(/[^a-z0-9]+/g, '-')
+    .replace(/(^-|-$)/g, '');
+}
+
 function getVideoEmbedUrl(source: string | null) {
   if (!source) return null;
 
@@ -139,7 +148,8 @@ export default config({
           },
           slug: {
             label: 'Link',
-            description: 'The page address: /posts/your-slug/.',
+            description: 'Generated automatically from the page title.',
+            generate: slugifyTitle,
           },
         }),
         description: fields.text({
