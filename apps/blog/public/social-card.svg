@@ -1,17 +1,16 @@
 <svg xmlns="http://www.w3.org/2000/svg" viewBox="0 0 1200 630">
   <rect width="1200" height="630" fill="#dfe0dd"/>
-  <line x1="600" y1="0" x2="600" y2="630" stroke="#171918" stroke-opacity=".12"/>
-  <circle cx="-10" cy="334" r="310" fill="none" stroke="#171918" stroke-opacity=".11" stroke-width="86"/>
-  <circle cx="1210" cy="250" r="220" fill="none" stroke="#ed4d0b" stroke-opacity=".09" stroke-width="72"/>
-  <rect x="56" y="46" width="54" height="54" fill="#171918" stroke="#ed4d0b" stroke-width="2"/>
-  <path d="M101 49 65 99" stroke="#ed4d0b" stroke-width="3"/>
-  <text x="66" y="89" fill="#e8e9e5" font-family="monospace" font-size="35" font-weight="700">G</text>
-  <text x="128" y="68" fill="#171918" font-family="monospace" font-size="24" font-weight="700">griffin clark</text>
-  <text x="128" y="94" fill="#5e635f" font-family="monospace" font-size="13" letter-spacing="3">SOFTWARE / SYSTEMS / PRACTICE</text>
-  <text x="75" y="198" fill="#852703" font-family="monospace" font-size="18" font-weight="700" letter-spacing="3">FIELD NOTES · GCLARK.US</text>
-  <text x="75" y="304" fill="#171918" font-family="monospace" font-size="74" font-weight="700" letter-spacing="-5">THE STRUCTURE</text>
-  <text x="75" y="382" fill="#171918" font-family="monospace" font-size="74" font-weight="700" letter-spacing="-5">BENEATH THE</text>
-  <text x="75" y="460" fill="#852703" font-family="monospace" font-size="74" font-weight="700" letter-spacing="-5">OBVIOUS.</text>
-  <line x1="75" y1="535" x2="1125" y2="535" stroke="#171918" stroke-width="2"/>
-  <rect x="75" y="535" width="170" height="9" fill="#ed4d0b"/>
+  <path d="M0 0h1200v16H0z" fill="#101211"/>
+  <path d="M0 0h66L54 16H0zm94 0h42l-12 16H82zm70 0h42l-12 16h-42zm70 0h42l-12 16h-42z" fill="#ed4d0b"/>
+  <line x1="756" y1="16" x2="756" y2="630" stroke="#171918" stroke-opacity=".12"/>
+  <circle cx="1160" cy="120" r="210" fill="none" stroke="#ed4d0b" stroke-opacity=".08" stroke-width="68"/>
+  <circle cx="155" cy="620" r="230" fill="none" stroke="#171918" stroke-opacity=".08" stroke-width="78"/>
+  <image href="/brand/griffin-crest.png" x="782" y="82" width="360" height="360"/>
+  <text x="72" y="102" fill="#852703" font-family="monospace" font-size="17" font-weight="700" letter-spacing="3">FIELD NOTES · GCLARK.US</text>
+  <text x="72" y="218" fill="#171918" font-family="monospace" font-size="72" font-weight="700" letter-spacing="-5">GRIFFIN</text>
+  <text x="72" y="292" fill="#171918" font-family="monospace" font-size="72" font-weight="700" letter-spacing="-5">CLARK</text>
+  <text x="76" y="358" fill="#5e635f" font-family="monospace" font-size="16" letter-spacing="3">SOFTWARE / SYSTEMS / PRACTICE</text>
+  <line x1="72" y1="490" x2="1128" y2="490" stroke="#171918" stroke-width="2"/>
+  <rect x="72" y="490" width="194" height="10" fill="#ed4d0b"/>
+  <text x="72" y="555" fill="#3f4340" font-family="monospace" font-size="18">THE STRUCTURE BENEATH THE OBVIOUS.</text>
 </svg>

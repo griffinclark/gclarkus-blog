@@ -1,6 +1,0 @@
-<svg xmlns="http://www.w3.org/2000/svg" viewBox="0 0 64 64">
-  <rect width="64" height="64" fill="#171918"/>
-  <rect x="1" y="1" width="62" height="62" fill="none" stroke="#ed4d0b" stroke-width="2"/>
-  <path d="M52 4 12 60" stroke="#ed4d0b" stroke-width="4"/>
-  <text x="11" y="48" fill="#e8e9e5" font-family="monospace" font-size="42" font-weight="700">G</text>
-</svg>
