@@ -142,6 +142,50 @@ test('rejects analytics with unknown events or invalid identifiers', () => {
   );
 });
 
+test('sanitizes detailed page summaries and subscription attribution', () => {
+  const analytics = validateAnalyticsPayload({
+    visitorId: '018f5f66-8b2f-7f70-8c30-0ab9f5b30d91',
+    sessionId: '018f5f66-8b2f-7f70-8c30-0ab9f5b30d92',
+    context: {},
+    events: [
+      {
+        id: '018f5f66-8b2f-7f70-8c30-0ab9f5b30d93',
+        name: 'page_summary',
+        clientTimestamp: new Date().toISOString(),
+        path: '/posts/test/',
+        properties: {
+          activeMs: 15_123.8,
+          elapsedMs: 24_500.2,
+          maxScrollDepth: 74.7,
+          interactionCount: 2.2,
+          ignored: 'not stored',
+        },
+      },
+      {
+        id: '018f5f66-8b2f-7f70-8c30-0ab9f5b30d94',
+        name: 'subscribe_saved',
+        clientTimestamp: new Date().toISOString(),
+        path: '/subscribe/',
+        properties: {
+          subscriberType: 'tech-executive',
+          sourcePath: '/posts/test/?private=removed',
+        },
+      },
+    ],
+  });
+
+  assert.deepEqual(analytics.events[0].properties, {
+    activeMs: 15_124,
+    elapsedMs: 24_500,
+    maxScrollDepth: 75,
+    interactionCount: 2,
+  });
+  assert.deepEqual(analytics.events[1].properties, {
+    subscriberType: 'tech-executive',
+    sourcePath: '/posts/test/',
+  });
+});
+
 test('writes raw events, session state, and reporting aggregates atomically', async () => {
   const analytics = validateAnalyticsPayload({
     visitorId: '018f5f66-8b2f-7f70-8c30-0ab9f5b30d91',
@@ -169,6 +213,33 @@ test('writes raw events, session state, and reporting aggregates atomically', as
           newPageSession: true,
           referrerHost: '(direct)',
         },
+      },
+      {
+        id: '018f5f66-8b2f-7f70-8c30-0ab9f5b30d94',
+        name: 'page_summary',
+        clientTimestamp: new Date().toISOString(),
+        sequence: 2,
+        path: '/posts/test/',
+        pageTitle: 'Test post',
+        pageType: 'post',
+        postSlug: 'test',
+        properties: {
+          activeMs: 20_000,
+          elapsedMs: 30_000,
+          maxScrollDepth: 90,
+          interactionCount: 1,
+        },
+      },
+      {
+        id: '018f5f66-8b2f-7f70-8c30-0ab9f5b30d95',
+        name: 'scroll_depth',
+        clientTimestamp: new Date().toISOString(),
+        sequence: 3,
+        path: '/posts/test/',
+        pageTitle: 'Test post',
+        pageType: 'post',
+        postSlug: 'test',
+        properties: { depth: 90 },
       },
     ],
   });
@@ -201,11 +272,25 @@ test('writes raw events, session state, and reporting aggregates atomically', as
     runTransaction: (callback) => callback(transaction),
   };
 
-  assert.equal(await saveAnalyticsPayload(fakeFirestore, analytics), 1);
+  assert.equal(await saveAnalyticsPayload(fakeFirestore, analytics), 3);
   assert.match(created[0].path, /analytics_sessions\/.+\/analytics_events\/.+/);
   assert.ok(written.some((write) => write.path === 'analytics_overview/total'));
   assert.ok(written.some((write) => write.path.startsWith('analytics_daily/')));
   assert.ok(written.some((write) => write.path.startsWith('analytics_pages/')));
+  assert.ok(
+    written.some((write) => write.path.startsWith('analytics_daily_page_referrers/')),
+  );
+  assert.ok(
+    written.some((write) => write.path.startsWith('analytics_daily_page_devices/')),
+  );
+  assert.ok(
+    written.some(
+      (write) =>
+        write.path.startsWith('analytics_pages/') &&
+        Object.hasOwn(write.data, 'activeMsTotal') &&
+        Object.hasOwn(write.data, 'completedReads'),
+    ),
+  );
   assert.ok(
     written.some(
       (write) =>

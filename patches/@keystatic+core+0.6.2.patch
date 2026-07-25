@@ -1,5 +1,34 @@
+diff --git a/node_modules/@keystatic/core/dist/index-d7e3aa76.js b/node_modules/@keystatic/core/dist/index-d7e3aa76.js
+index e7254c7..9e880bb 100644
+--- a/node_modules/@keystatic/core/dist/index-d7e3aa76.js
++++ b/node_modules/@keystatic/core/dist/index-d7e3aa76.js
+@@ -1244,13 +1244,21 @@ function useNavItems() {
+     changeMap,
+     config
+   };
++  const analyticsItem = {
++    key: "__analytics",
++    href: "/analytics",
++    label: "Analytics"
++  };
+   if (Array.isArray(items)) {
+-    return items.map(key => populateItemData(key, options));
++    return [analyticsItem, ...items.map(key => populateItemData(key, options))];
+   }
+-  return Object.entries(items).map(([section, keys]) => ({
++  return [{
++    title: "Insights",
++    children: [analyticsItem]
++  }, ...Object.entries(items).map(([section, keys]) => ({
+     title: section,
+     children: keys.map(key_0 => populateItemData(key_0, options))
+-  }));
++  }))];
+ }
+ function populateItemData(key, options) {
+   let {
 diff --git a/node_modules/@keystatic/core/dist/keystatic-core-ui.js b/node_modules/@keystatic/core/dist/keystatic-core-ui.js
-index da052ad..fbce9fe 100644
+index da052ad..f657a04 100644
 --- a/node_modules/@keystatic/core/dist/keystatic-core-ui.js
 +++ b/node_modules/@keystatic/core/dist/keystatic-core-ui.js
 @@ -2130,7 +2130,7 @@ function useDeleteItem(args) {
@@ -107,3 +136,69 @@ index da052ad..fbce9fe 100644
        basePath: currentBasePath
      };
      $[11] = props.initialFiles;
+@@ -3113,7 +3144,8 @@ function ItemPageInner(props) {
+       onPaste: onPaste,
+       onReset: props.onReset,
+       viewHref: viewHref,
+-      previewHref: previewHref
++      previewHref: previewHref,
++      analyticsSlug: itemSlug
+     });
+     $[49] = t11;
+     $[50] = props.hasChanged;
+@@ -3699,7 +3731,7 @@ function CollabItemPage(props) {
+   return t5;
+ }
+ function HeaderActions(props) {
+-  const $ = c(55);
++  const $ = c(56);
+   const {
+     formID,
+     hasChanged,
+@@ -3710,7 +3742,8 @@ function HeaderActions(props) {
+     onCopy,
+     onPaste,
+     previewHref,
+-    viewHref
++    viewHref,
++    analyticsSlug
+   } = props;
+   const isBelowDesktop = useMediaQuery(breakpointQueries.below.desktop);
+   const stringFormatter = useLocalizedStringFormatter(strings);
+@@ -3980,18 +4013,34 @@ function HeaderActions(props) {
+     t14 = $[32];
+   }
+   let t15;
+-  if ($[33] !== formID || $[34] !== isLoading || $[35] !== t14) {
+-    t15 = /*#__PURE__*/jsx(Button, {
++  if ($[33] !== formID || $[34] !== isLoading || $[35] !== t14 || $[55] !== analyticsSlug) {
++    const saveButton = /*#__PURE__*/jsx(Button, {
+       form: formID,
+       isDisabled: isLoading,
+       prominence: "high",
+       type: "submit",
+       children: t14
+     });
++    const analyticsButton = analyticsSlug ? /*#__PURE__*/jsx(Button, {
++      prominence: "low",
++      type: "button",
++      onPress: () => {
++        import(/* @vite-ignore */"/post-analytics-modal.js").then(module => {
++          module.openPostAnalytics(analyticsSlug);
++        });
++      },
++      children: "Analytics"
++    }) : null;
++    t15 = /*#__PURE__*/jsxs(Flex, {
++      alignItems: "center",
++      gap: "regular",
++      children: [analyticsButton, saveButton]
++    });
+     $[33] = formID;
+     $[34] = isLoading;
+     $[35] = t14;
+     $[36] = t15;
++    $[55] = analyticsSlug;
+   } else {
+     t15 = $[36];
+   }

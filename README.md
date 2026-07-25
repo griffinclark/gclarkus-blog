@@ -100,5 +100,9 @@ Run a private report with:
 npm run analytics -- --days=30
 ```
 
+The authenticated CMS also includes a polished dashboard at
+`https://cms.gclark.us/analytics`, plus a post-specific Analytics modal beside
+Save in each Keystatic post editor.
+
 Metric definitions, collection names, retention, and privacy boundaries are
 documented in [`apps/blog/ANALYTICS.md`](apps/blog/ANALYTICS.md).

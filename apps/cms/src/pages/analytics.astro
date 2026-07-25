@@ -1,0 +1,53 @@
+---
+import AnalyticsDashboard from '../components/AnalyticsDashboard';
+import { getAnalyticsReport } from '../lib/analytics-data';
+import { hasCMSAnalyticsAccess } from '../lib/cms-auth';
+
+export const prerender = false;
+
+if (!(await hasCMSAnalyticsAccess(Astro.request))) {
+  return Astro.redirect('/api/keystatic/github/login?from=%2Fanalytics');
+}
+
+const report = await getAnalyticsReport({ days: 30 });
+---
+
+<!doctype html>
+<html lang="en">
+  <head>
+    <meta charset="UTF-8" />
+    <meta
+      name="description"
+      content="Private readership and content-performance analytics for gclark.us."
+    />
+    <meta name="viewport" content="width=device-width" />
+    <meta name="robots" content="noindex, nofollow" />
+    <link rel="icon" href="/favicon.svg" type="image/svg+xml" />
+    <title>Analytics control room · Griffin's blog</title>
+  </head>
+  <body>
+    <AnalyticsDashboard client:load initialReport={report} />
+  </body>
+</html>
+
+<style is:global>
+  html {
+    min-width: 320px;
+    min-height: 100%;
+    background: #eeeae1;
+  }
+
+  body {
+    min-height: 100vh;
+    margin: 0;
+  }
+
+  * {
+    box-sizing: border-box;
+  }
+
+  button,
+  a {
+    -webkit-tap-highlight-color: transparent;
+  }
+</style>

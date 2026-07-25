@@ -5,6 +5,7 @@ const EVENT_NAMES = new Set([
   'consent_granted',
   'session_start',
   'page_view',
+  'page_summary',
   'scroll_depth',
   'engagement',
   'link_click',
@@ -98,6 +99,13 @@ function sanitizeProperties(eventName, rawProperties) {
         referrerPath: cleanPath(input.referrerPath),
         ...cleanCampaignProperties(input),
       };
+    case 'page_summary':
+      return {
+        activeMs: Math.round(cleanNumber(input.activeMs, 0, 24 * 60 * 60 * 1000)),
+        elapsedMs: Math.round(cleanNumber(input.elapsedMs, 0, 24 * 60 * 60 * 1000)),
+        maxScrollDepth: Math.round(cleanNumber(input.maxScrollDepth, 0, 100)),
+        interactionCount: Math.round(cleanNumber(input.interactionCount, 0, 10_000)),
+      };
     case 'scroll_depth':
       return { depth: cleanNumber(input.depth, 0, 100) };
     case 'engagement':
@@ -134,6 +142,7 @@ function sanitizeProperties(eventName, rawProperties) {
     case 'subscribe_saved':
       return {
         subscriberType: cleanEnum(input.subscriberType, SUBSCRIBER_TYPES),
+        sourcePath: cleanPath(input.sourcePath),
       };
     case 'subscribe_step':
       return {
@@ -142,9 +151,13 @@ function sanitizeProperties(eventName, rawProperties) {
           new Set(['profile_complete', 'back_to_profile']),
         ),
         subscriberType: cleanEnum(input.subscriberType, SUBSCRIBER_TYPES),
+        sourcePath: cleanPath(input.sourcePath),
       };
     case 'subscribe_error':
-      return { stage: cleanString(input.stage, 40) };
+      return {
+        stage: cleanString(input.stage, 40),
+        sourcePath: cleanPath(input.sourcePath),
+      };
     case 'theme_change':
       return {
         theme: cleanEnum(input.theme, new Set(['light', 'dark']), 'light'),
@@ -275,9 +288,32 @@ function metricDeltas(event) {
       deltas.pageViews = 1;
       if (properties.newPageSession) deltas.uniquePageSessions = 1;
       break;
+    case 'page_summary':
+      deltas.summarizedViews = 1;
+      deltas.activeMsTotal = properties.activeMs;
+      deltas.elapsedMsTotal = properties.elapsedMs;
+      deltas.maxScrollDepthTotal = properties.maxScrollDepth;
+      if (
+        properties.activeMs >= 10_000 ||
+        properties.maxScrollDepth >= 50 ||
+        properties.interactionCount > 0
+      ) {
+        deltas.engagedViews = 1;
+      }
+      if (
+        properties.activeMs < 10_000 &&
+        properties.maxScrollDepth < 25 &&
+        properties.interactionCount === 0
+      ) {
+        deltas.quickExits = 1;
+      }
+      break;
     case 'scroll_depth':
+      if (properties.depth === 25) deltas.scroll25Reads = 1;
       if (properties.depth === 50) deltas.halfReads = 1;
+      if (properties.depth === 75) deltas.scroll75Reads = 1;
       if (properties.depth === 90) deltas.completedReads = 1;
+      if (properties.depth === 100) deltas.fullReads = 1;
       break;
     case 'engagement':
       deltas.engagedMs = properties.engagedMs;
@@ -350,7 +386,7 @@ function addOperation(operations, documentPath, identity, deltas) {
   operations.set(documentPath, existing);
 }
 
-function addEventAggregates(operations, event, date, expiresAt) {
+function addEventAggregates(operations, event, date, expiresAt, context) {
   const metrics = metricDeltas(event);
   const pageKey = hashKey(event.path);
   const pageIdentity = {
@@ -387,6 +423,56 @@ function addEventAggregates(operations, event, date, expiresAt) {
     );
   }
 
+  const sourcePath = event.properties.sourcePath;
+  if (funnel && sourcePath) {
+    const sourcePageKey = hashKey(sourcePath);
+    const sourcePostSlug = sourcePath.match(/^\/posts\/([^/]+)\/?$/)?.[1] || null;
+    const attributionMetrics = {
+      [`attributed${funnel[0].toUpperCase()}${funnel.slice(1)}`]: 1,
+    };
+    const sourceIdentity = {
+      pageKey: sourcePageKey,
+      path: sourcePath,
+      pageType: sourcePostSlug ? 'post' : 'page',
+      postSlug: sourcePostSlug,
+    };
+    addOperation(
+      operations,
+      `analytics_pages/${sourcePageKey}`,
+      sourceIdentity,
+      attributionMetrics,
+    );
+    addOperation(
+      operations,
+      `analytics_daily_pages/${date}__${sourcePageKey}`,
+      { date, ...sourceIdentity },
+      attributionMetrics,
+    );
+  }
+
+  if (['page_view', 'page_summary', 'web_vitals'].includes(event.name)) {
+    const deviceType = context.deviceType || 'desktop';
+    const deviceIdentity = { deviceType };
+    addOperation(
+      operations,
+      `analytics_devices/${deviceType}`,
+      deviceIdentity,
+      metrics,
+    );
+    addOperation(
+      operations,
+      `analytics_daily_devices/${date}__${deviceType}`,
+      { date, ...deviceIdentity },
+      metrics,
+    );
+    addOperation(
+      operations,
+      `analytics_daily_page_devices/${date}__${pageKey}__${deviceType}`,
+      { date, ...pageIdentity, ...deviceIdentity },
+      metrics,
+    );
+  }
+
   if (event.name === 'page_view') {
     const referrerHost = event.properties.referrerHost || '(direct)';
     const referrerPath = event.properties.referrerPath || '';
@@ -406,6 +492,12 @@ function addEventAggregates(operations, event, date, expiresAt) {
       operations,
       `analytics_daily_referrers/${date}__${referrerKey}`,
       { date, ...referrerIdentity },
+      { views: 1 },
+    );
+    addOperation(
+      operations,
+      `analytics_daily_page_referrers/${date}__${pageKey}__${referrerKey}`,
+      { date, ...pageIdentity, ...referrerIdentity },
       { views: 1 },
     );
 
@@ -436,6 +528,12 @@ function addEventAggregates(operations, event, date, expiresAt) {
         operations,
         `analytics_daily_campaigns/${date}__${campaignKey}`,
         { date, ...campaignIdentity },
+        { views: 1 },
+      );
+      addOperation(
+        operations,
+        `analytics_daily_page_campaigns/${date}__${pageKey}__${campaignKey}`,
+        { date, ...pageIdentity, ...campaignIdentity },
         { views: 1 },
       );
     }
@@ -524,7 +622,7 @@ export async function saveAnalyticsPayload(firestore, payload) {
 
     const operations = new Map();
     for (const event of newEvents) {
-      addEventAggregates(operations, event, date, expiresAt);
+      addEventAggregates(operations, event, date, expiresAt, payload.context);
     }
 
     for (const [documentPath, operation] of operations) {

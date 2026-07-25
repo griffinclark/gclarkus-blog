@@ -15,6 +15,7 @@ type SessionRecord = {
   lastActivityAt: number;
   pages: string[];
   engaged: boolean;
+  lastContentPath?: string;
 };
 
 type AnalyticsEvent = {
@@ -58,6 +59,11 @@ let vitalsSent = false;
 let lcp = 0;
 let cls = 0;
 let inp = 0;
+let pageStartedAt = Date.now();
+let pageActiveMs = 0;
+let pageMaxScrollDepth = 0;
+let pageInteractionCount = 0;
+let pageSummarySent = false;
 
 function readStored<T>(key: string): T | null {
   try {
@@ -199,6 +205,10 @@ function scheduleFlush() {
 function track(name: string, properties: AnalyticsProperties = {}, immediate = false) {
   if (!started || !session) return;
   const page = getPageContext();
+  const attributedProperties =
+    name.startsWith('subscribe_') && session.lastContentPath
+      ? { ...properties, sourcePath: session.lastContentPath }
+      : properties;
   session.lastActivityAt = Date.now();
   writeStored(SESSION_KEY, session);
 
@@ -208,7 +218,7 @@ function track(name: string, properties: AnalyticsProperties = {}, immediate = f
     clientTimestamp: new Date().toISOString(),
     sequence: ++sequence,
     ...page,
-    properties,
+    properties: attributedProperties,
   });
   if (queue.length > MAX_QUEUE_SIZE) queue = queue.slice(-MAX_QUEUE_SIZE);
 
@@ -279,6 +289,7 @@ function startEngagementTracking() {
     const now = Date.now();
     const engagedMs = Math.min(now - lastEngagementAt, ENGAGEMENT_INTERVAL_MS);
     lastEngagementAt = now;
+    pageActiveMs += engagedMs;
     const firstEngagementInSession = !session.engaged;
     session.engaged = true;
     writeStored(SESSION_KEY, session);
@@ -289,6 +300,7 @@ function startEngagementTracking() {
     if (document.visibilityState === 'hidden') {
       const engagedMs = Math.min(Date.now() - lastEngagementAt, ENGAGEMENT_INTERVAL_MS);
       if (engagedMs >= 1_000 && session) {
+        pageActiveMs += engagedMs;
         const firstEngagementInSession = !session.engaged;
         session.engaged = true;
         writeStored(SESSION_KEY, session);
@@ -311,6 +323,7 @@ function startScrollTracking() {
     const root = document.documentElement;
     const available = root.scrollHeight - window.innerHeight;
     const depth = available <= 0 ? 100 : Math.round((window.scrollY / available) * 100);
+    pageMaxScrollDepth = Math.max(pageMaxScrollDepth, Math.min(depth, 100));
     for (const milestone of milestones) {
       if (depth >= milestone && !seen.has(milestone)) {
         seen.add(milestone);
@@ -344,6 +357,7 @@ function startClickTracking() {
     } catch {
       return;
     }
+    pageInteractionCount += 1;
 
     const isSearchResult = Boolean(link.closest('.search-results'));
     if (isSearchResult) {
@@ -376,6 +390,7 @@ function startClickTracking() {
 function startCopyTracking() {
   document.addEventListener('copy', () => {
     const selectionLength = window.getSelection()?.toString().length || 0;
+    if (selectionLength > 0) pageInteractionCount += 1;
     const active = document.activeElement;
     const contentKind = active?.closest('pre, code') ? 'code' : 'text';
     track('copy', {
@@ -393,6 +408,7 @@ function startVideoTracking() {
     for (const entry of entries) {
       if (!entry.isIntersecting || entry.intersectionRatio < 0.5) continue;
       const element = entry.target as HTMLElement;
+      pageInteractionCount += 1;
       track('video_impression', {
         provider: element.dataset.videoProvider || 'unknown',
         videoTitle: element.dataset.videoTitle || '',
@@ -497,11 +513,26 @@ function sendVitals(
   });
 }
 
+function sendPageSummary() {
+  if (pageSummarySent || !started || !session) return;
+  pageSummarySent = true;
+  track('page_summary', {
+    activeMs: Math.min(pageActiveMs, 24 * 60 * 60 * 1000),
+    elapsedMs: Math.min(Date.now() - pageStartedAt, 24 * 60 * 60 * 1000),
+    maxScrollDepth: pageMaxScrollDepth,
+    interactionCount: pageInteractionCount,
+  });
+}
+
 function startAnalytics() {
   if (started || hasPrivacySignal()) return;
   started = true;
+  pageStartedAt = Date.now();
   const { isNewSession, isNewVisitor } = createIdentity();
   const page = getPageContext();
+  if (session && page.pageType === 'post') {
+    session.lastContentPath = page.path;
+  }
   const pageSeen = session?.pages.includes(page.path) ?? false;
   if (session && !pageSeen) {
     session.pages = [...session.pages, page.path].slice(-50);
@@ -530,6 +561,9 @@ function startAnalytics() {
         immediate?: boolean;
       }>;
       if (!customEvent.detail?.name) return;
+      if (customEvent.detail.name.startsWith('subscribe_')) {
+        pageInteractionCount += 1;
+      }
       track(
         customEvent.detail.name,
         customEvent.detail.properties || {},
@@ -540,11 +574,13 @@ function startAnalytics() {
     window.addEventListener('pagehide', () => {
       const engagedMs = Math.min(Date.now() - lastEngagementAt, ENGAGEMENT_INTERVAL_MS);
       if (engagedMs >= 1_000 && session) {
+        pageActiveMs += engagedMs;
         const firstEngagementInSession = !session.engaged;
         session.engaged = true;
         writeStored(SESSION_KEY, session);
         track('engagement', { engagedMs, firstEngagementInSession });
       }
+      sendPageSummary();
       sendVitals();
       void flush(true);
     });

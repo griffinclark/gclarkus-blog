@@ -27,6 +27,7 @@ export const prerender = false;
         </svg>
         Log in with GitHub
       </a>
+      <a class="analytics-link" href="/analytics">View readership analytics</a>
     </main>
   </body>
 </html>
@@ -108,5 +109,21 @@ export const prerender = false;
   a svg {
     width: 1.125rem;
     fill: currentColor;
+  }
+
+  .analytics-link {
+    min-height: auto;
+    margin-top: 0.9rem;
+    padding: 0.25rem;
+    border: 0;
+    background: transparent;
+    box-shadow: none;
+    color: #706d67;
+    font-size: 0.78rem;
+  }
+
+  .analytics-link:hover {
+    border: 0;
+    box-shadow: none;
   }
 </style>

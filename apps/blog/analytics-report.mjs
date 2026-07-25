@@ -75,6 +75,16 @@ function duration(milliseconds) {
   return hours ? `${hours}h ${minutes}m` : `${minutes}m`;
 }
 
+function average(total, count) {
+  return number(count) ? number(total) / number(count) : 0;
+}
+
+function averageActiveTime(row) {
+  return number(row.summarizedViews)
+    ? average(row.activeMsTotal, row.summarizedViews)
+    : average(row.engagedMs, row.pageViews);
+}
+
 function formatNumber(value) {
   return new Intl.NumberFormat('en-US', { maximumFractionDigits: 1 }).format(value || 0);
 }
@@ -149,6 +159,7 @@ console.log(
     `Engaged sessions ${formatNumber(totals.engagedSessions)} (${percent(totals.engagedSessions, totals.sessions)})`,
     `Completed reads ${formatNumber(totals.completedReads)} (${percent(totals.completedReads, totals.pageViews)})`,
     `Subscribe handoffs ${formatNumber(totals.subscribeHandoffs)} (${percent(totals.subscribeHandoffs, totals.sessions)})`,
+    `Average active time ${duration(averageActiveTime(totals))}`,
     `Active reading ${duration(totals.engagedMs)}`,
   ].join('\n'),
 );
@@ -159,8 +170,9 @@ printTable(
     { label: 'Page', width: 42, value: (row) => row.path },
     { label: 'Views', value: (row) => formatNumber(row.pageViews) },
     { label: 'Sessions', value: (row) => formatNumber(row.uniquePageSessions) },
+    { label: 'Avg active', value: (row) => duration(averageActiveTime(row)) },
     { label: '90% read', value: (row) => percent(row.completedReads, row.pageViews) },
-    { label: 'Attention', value: (row) => duration(row.engagedMs) },
+    { label: 'Quick exit', value: (row) => percent(row.quickExits, row.summarizedViews) },
   ],
   pages,
 );
