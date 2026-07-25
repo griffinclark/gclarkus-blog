@@ -7,8 +7,7 @@ interface Props {
 
 const { class: className } = Astro.props;
 const rssUrl = new URL('/rss.xml', SITE.url);
-const emailSubscribeUrl = new URL('/subscriptions/new', 'https://feedrabbit.com');
-emailSubscribeUrl.searchParams.set('url', rssUrl.href);
+const emailSubscribeUrl = 'https://buttondown.com/api/emails/embed-subscribe/gclarkus';
 ---
 
 <aside class:list={['subscribe-card', className]} aria-labelledby="subscribe-card-title">
@@ -16,13 +15,27 @@ emailSubscribeUrl.searchParams.set('url', rssUrl.href);
     <p class="eyebrow">Email updates</p>
     <h2 id="subscribe-card-title">Get new posts in your inbox.</h2>
     <p>
-      Feedrabbit watches the RSS feed and sends an email when I publish.
-      No schedule to remember and no newsletter churn.
+      Enter your email once and each new post will arrive from blog@gclark.us.
+      No account or schedule to remember.
     </p>
   </div>
   <div class="subscribe-card__actions">
-    <a class="button-link" href={emailSubscribeUrl}>Subscribe by email</a>
+    <form class="subscribe-card__form" action={emailSubscribeUrl} method="post">
+      <label for="subscribe-email">Email address</label>
+      <div class="subscribe-card__form-row">
+        <input
+          id="subscribe-email"
+          name="email"
+          type="email"
+          autocomplete="email"
+          placeholder="you@example.com"
+          required
+        />
+        <button class="button-link" type="submit">Subscribe</button>
+      </div>
+      <input type="hidden" name="embed" value="1" />
+    </form>
     <a class="text-link" href={rssUrl}>Use RSS instead</a>
-    <small>Free Feedrabbit account required. Unsubscribe anytime.</small>
+    <small>Powered by Buttondown. Unsubscribe from any update.</small>
   </div>
 </aside>

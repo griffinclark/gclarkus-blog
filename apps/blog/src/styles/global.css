@@ -70,7 +70,7 @@ a {
   -webkit-tap-highlight-color: transparent;
 }
 
-:where(a, button):focus-visible {
+:where(a, button, input):focus-visible {
   outline: 2px solid var(--lake);
   outline-offset: 4px;
 }
@@ -347,6 +347,39 @@ main {
   flex-direction: column;
   gap: 13px;
   align-items: flex-start;
+  width: 100%;
+}
+
+.subscribe-card__form {
+  width: 100%;
+}
+
+.subscribe-card__form label {
+  display: block;
+  margin-bottom: 7px;
+  color: var(--ink-soft);
+  font: 500 0.68rem/1.2 var(--mono);
+}
+
+.subscribe-card__form-row {
+  display: flex;
+  gap: 8px;
+}
+
+.subscribe-card__form input {
+  min-width: 0;
+  min-height: 43px;
+  flex: 1;
+  padding: 0 12px;
+  border: 1px solid var(--rule);
+  border-radius: 3px;
+  background: var(--paper);
+  color: var(--ink);
+  font: 0.82rem/1 var(--sans);
+}
+
+.subscribe-card__form input::placeholder {
+  color: var(--ink-soft);
 }
 
 .button-link {
@@ -359,6 +392,7 @@ main {
   border-radius: 3px;
   background: var(--lake-dark);
   color: #fff;
+  cursor: pointer;
   font: 500 0.7rem/1 var(--mono);
   text-decoration: none;
   transition: background 160ms ease, border-color 160ms ease;
@@ -821,6 +855,11 @@ main {
 
   .subscribe-card {
     padding: 28px 24px;
+  }
+
+  .subscribe-card__form-row {
+    align-items: stretch;
+    flex-direction: column;
   }
 
   .site-footer nav {
