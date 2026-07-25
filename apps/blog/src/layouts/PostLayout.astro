@@ -15,6 +15,8 @@ const published = post.data.publishedOn.toLocaleDateString('en-US', {
   timeZone: 'UTC',
 });
 const cover = post.data.cover;
+const readingTime = getReadingTime(post.body);
+const recordDate = post.data.publishedOn.toISOString().slice(0, 10).replaceAll('-', '.');
 ---
 
 <BaseLayout
@@ -28,13 +30,19 @@ const cover = post.data.cover;
       <a class="eyebrow eyebrow--back" href="/posts/">← All writing</a>
       <div class="post__meta">
         <time datetime={post.data.publishedOn.toISOString()}>{published}</time>
-        <span>{getReadingTime(post.body)} minute read</span>
+        <span>{readingTime} minute read</span>
       </div>
       <h1>{post.data.title}</h1>
       <p class="post__deck">{post.data.description}</p>
       <ul class="tag-list" aria-label="Tags">
         {post.data.tags.map((tag) => <li>{tag}</li>)}
       </ul>
+      <div class="post__record-strip" aria-label="Publication record">
+        <span><b>Record</b>{recordDate}</span>
+        <span><b>Format</b>Markdown</span>
+        <span><b>Depth</b>{readingTime} min</span>
+        <span class="post__record-status"><i></i>Published</span>
+      </div>
     </header>
 
     {cover && <img class="post__cover" src={cover} alt="" />}

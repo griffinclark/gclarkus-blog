@@ -1,4 +1,5 @@
 ---
+import SignalGlyph from '@components/SignalGlyph.astro';
 import BaseLayout from '@layouts/BaseLayout.astro';
 ---
 
@@ -6,9 +7,10 @@ import BaseLayout from '@layouts/BaseLayout.astro';
   <section class="not-found">
     <p class="not-found__number" aria-hidden="true">404</p>
     <div>
-      <p class="eyebrow">A missing page</p>
-      <h1>This trail goes cold.</h1>
-      <p>The address may have changed, or the page may never have existed.</p>
+      <p class="eyebrow">Signal not found</p>
+      <h1>No reading here.</h1>
+      <p>The address may have changed, or this record may never have existed.</p>
+      <SignalGlyph label="No return" value="∅" detail="signal absent" />
       <a class="button-link" href="/">Return home <span>↗</span></a>
     </div>
   </section>

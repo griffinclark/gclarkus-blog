@@ -1,5 +1,6 @@
 ---
 import PostCard from '@components/PostCard.astro';
+import SignalGlyph from '@components/SignalGlyph.astro';
 import BaseLayout from '@layouts/BaseLayout.astro';
 import { getAllTags, getPublishedPosts, slugifyTag } from '@lib/posts';
 
@@ -23,6 +24,11 @@ const { name, posts } = Astro.props;
     <p class="eyebrow">Filed under</p>
     <h1>{name}</h1>
     <p>{posts.length} {posts.length === 1 ? 'entry' : 'entries'} in this thread.</p>
+    <SignalGlyph
+      label="Subject index"
+      value={String(posts.length).padStart(2, '0')}
+      detail="matched records"
+    />
   </header>
 
   <section class="archive" aria-label={`Posts tagged ${name}`}>

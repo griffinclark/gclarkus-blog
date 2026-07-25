@@ -4,11 +4,10 @@ import { getPostHref, getReadingTime } from '@lib/posts';
 
 interface Props {
   post: Post;
-  featured?: boolean;
   index?: number;
 }
 
-const { post, featured = false, index = 0 } = Astro.props;
+const { post, index = 0 } = Astro.props;
 const date = post.data.publishedOn.toLocaleDateString('en-US', {
   month: 'short',
   day: 'numeric',
@@ -17,10 +16,10 @@ const date = post.data.publishedOn.toLocaleDateString('en-US', {
 });
 ---
 
-<article class:list={['post-card', { 'post-card--featured': featured }]} style={`--delay: ${index * 70}ms`}>
+<article class="post-card" style={`--delay: ${index * 70}ms`}>
   {post.data.cover && (
     <a class="post-card__image" href={getPostHref(post)} tabindex="-1" aria-hidden="true">
-      <img src={post.data.cover} alt="" loading={featured ? 'eager' : 'lazy'} />
+      <img src={post.data.cover} alt="" loading="lazy" />
     </a>
   )}
   <div class="post-card__body">

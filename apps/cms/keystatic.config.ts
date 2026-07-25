@@ -9,7 +9,7 @@ export default config({
     pathPrefix: 'apps/blog',
   },
   ui: {
-    brand: { name: 'gclark.us — Writing desk' },
+    brand: { name: 'GC—01 / Writing desk' },
     navigation: {
       Publish: ['posts'],
     },
@@ -19,7 +19,7 @@ export default config({
       label: 'Posts',
       path: 'src/content/posts/*',
       slugField: 'title',
-      columns: ['title', 'publishedOn', 'draft', 'featured'],
+      columns: ['title', 'publishedOn', 'draft'],
       format: { contentField: 'body' },
       previewUrl: `${blogUrl}/posts/{slug}/`,
       schema: {
@@ -56,11 +56,6 @@ export default config({
           label: 'Draft',
           description: 'Draft posts are excluded from the public site and RSS feed.',
           defaultValue: true,
-        }),
-        featured: fields.checkbox({
-          label: 'Feature on the homepage',
-          description: 'The newest featured post receives the large homepage treatment.',
-          defaultValue: false,
         }),
         cover: fields.image({
           label: 'Cover image',

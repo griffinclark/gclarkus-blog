@@ -1,60 +1,129 @@
 ---
 import PostCard from '@components/PostCard.astro';
 import BaseLayout from '@layouts/BaseLayout.astro';
-import { getAllTags, getPublishedPosts } from '@lib/posts';
+import {
+  getAllTags,
+  getPostHref,
+  getPublishedPosts,
+  getReadingTime,
+} from '@lib/posts';
 
 const posts = await getPublishedPosts();
-const featured = posts.find((post) => post.data.featured) ?? posts[0];
-const recent = posts.filter((post) => post.id !== featured?.id).slice(0, 4);
+const latest = posts[0];
+const recent = posts.slice(1, 5);
 const tags = getAllTags(posts);
+const latestDate = latest?.data.publishedOn.toLocaleDateString('en-US', {
+  month: 'long',
+  day: 'numeric',
+  year: 'numeric',
+  timeZone: 'UTC',
+});
+const issueNumber = String(posts.length).padStart(2, '0');
 ---
 
 <BaseLayout>
-  <section class="hero">
-    <p class="eyebrow">Personal field notes · California</p>
-    <div class="hero__grid">
-      <h1>Ideas deserve<br /><em>a place to land.</em></h1>
-      <div class="hero__aside">
-        <p>Notes on software, systems, creative work, and the work in between.</p>
-        <a class="text-link" href="/about/">About this site <span>↗</span></a>
+  {latest ? (
+    <header class="latest">
+      <div class="latest__masthead">
+        <p class="eyebrow">Independent field record</p>
+        <p class="latest__coordinates">39.0968° N&nbsp;&nbsp;120.0324° W</p>
+        <p class="latest__edition">
+          <span>Current record</span>
+          REC / {issueNumber}
+        </p>
       </div>
-    </div>
-    <div class="hero__rule">
-      <span>gclark.us</span>
-      <span>Est. 2026</span>
-    </div>
-  </section>
 
-  {featured && (
-    <section class="featured-section" aria-labelledby="featured-title">
-      <div class="section-heading">
-        <p class="eyebrow">Pinned to the top</p>
-        <span class="section-heading__line"></span>
-        <p>№ 01</p>
+      <article class:list={['latest__story', { 'latest__story--with-cover': latest.data.cover }]}>
+        <span class="latest__number" aria-hidden="true">{issueNumber}</span>
+
+        <div class="latest__lead">
+          <p class="eyebrow">Newest transmission</p>
+          <h1><a href={getPostHref(latest)}>{latest.data.title}</a></h1>
+        </div>
+
+        {!latest.data.cover && (
+          <div class="depth-field" aria-hidden="true">
+            <svg class="depth-field__contours" viewBox="0 0 520 620" role="presentation">
+              <path d="M332 10C421 45 499 133 504 223c6 102-48 151-40 237 7 70-40 129-111 149-83 24-183-6-247-69C30 465 3 352 21 249 40 139 105 41 196 12c45-14 89-20 136-2Z" />
+              <path d="M320 64c74 27 137 95 143 168 7 87-40 132-34 205 6 60-32 107-90 124-68 20-150-5-203-57-62-62-84-155-69-239 15-90 69-171 144-196 36-12 72-17 109-5Z" />
+              <path d="M306 117c58 21 109 75 114 134 5 70-33 106-27 164 4 48-26 86-72 99-55 16-120-4-163-46-50-50-68-124-56-191 12-72 56-137 116-157 29-10 58-14 88-3Z" />
+              <path d="M292 171c44 16 81 56 85 100 4 52-24 79-20 123 3 35-20 63-54 73-41 12-90-3-122-35-37-37-51-92-42-142 9-54 42-102 87-117 21-7 43-10 66-2Z" />
+              <path d="M278 224c29 11 54 38 57 67 2 34-17 52-14 81 2 24-13 42-36 49-27 8-60-2-81-23-25-25-34-62-28-95 6-36 28-68 58-78 14-5 29-7 44-1Z" />
+              <path d="M264 278c15 5 27 18 28 33 1 17-8 26-7 40 1 12-6 22-18 25-13 4-30-1-40-12-13-12-17-30-14-47 3-18 14-34 29-39 7-2 14-3 22 0Z" />
+            </svg>
+            <div class="depth-field__crosshair"></div>
+            <p class="depth-field__label depth-field__label--top">FIELD / 01</p>
+            <p class="depth-field__label depth-field__label--side">Δ 1,645 FT</p>
+            <div class="depth-field__reading">
+              <span>λ</span>
+              <strong>450</strong>
+              <small>nm / cobalt index</small>
+            </div>
+            <div class="depth-field__scale">
+              <span>000</span>
+              <span>400</span>
+              <span>800</span>
+              <span>1200</span>
+              <span>1645</span>
+            </div>
+          </div>
+        )}
+
+        {latest.data.cover && (
+          <a class="latest__image" href={getPostHref(latest)} tabindex="-1" aria-hidden="true">
+            <img src={latest.data.cover} alt="" loading="eager" />
+          </a>
+        )}
+
+        <div class="latest__details">
+          <div class="latest__meta">
+            <time datetime={latest.data.publishedOn.toISOString()}>{latestDate}</time>
+            <span aria-hidden="true">◆</span>
+            <span>{getReadingTime(latest.body)} minute read</span>
+          </div>
+          <p>{latest.data.description}</p>
+          <ul class="tag-list" aria-label="Tags">
+            {latest.data.tags.map((tag) => <li>{tag}</li>)}
+          </ul>
+          <a class="latest__cta" href={getPostHref(latest)}>
+            <span>Read the newest post</span>
+            <span aria-hidden="true">↗</span>
+          </a>
+        </div>
+      </article>
+
+      <div class="latest__footer">
+        <p>Software, systems, creative practice, and the structure beneath the obvious.</p>
+        <div>
+          <span>Elevation / 6,225 ft</span>
+          <a class="text-link" href="/about/">About this record <span>↗</span></a>
+        </div>
       </div>
-      <div id="featured-title" class="visually-hidden">Featured writing</div>
-      <PostCard post={featured} featured />
-    </section>
+    </header>
+  ) : (
+    <header class="latest latest--empty">
+      <p class="eyebrow">Independent field record</p>
+      <h1>The first note is taking shape.</h1>
+      <p>Software, systems, creative practice, and the structure beneath the obvious.</p>
+    </header>
   )}
 
-  <section class="writing-section" aria-labelledby="recent-title">
-    <div class="section-heading section-heading--major">
-      <h2 id="recent-title">Recent writing</h2>
-      <a class="text-link" href="/posts/">View the archive <span>↗</span></a>
-    </div>
-    {recent.length > 0 ? (
+  {recent.length > 0 && (
+    <section class="writing-section" aria-labelledby="recent-title">
+      <div class="section-heading section-heading--major">
+        <h2 id="recent-title">Recent signals</h2>
+        <a class="text-link" href="/posts/">View the archive <span>↗</span></a>
+      </div>
       <div class="post-grid">
         {recent.map((post, index) => <PostCard post={post} index={index} />)}
       </div>
-    ) : (
-      <p class="empty-state">The next note is taking shape.</p>
-    )}
-  </section>
+    </section>
+  )}
 
   <aside class="index-strip" aria-label="Browse by subject">
     <div>
-      <p class="eyebrow">Index</p>
-      <h2>Follow a thread.</h2>
+      <p class="eyebrow">Subject index</p>
+      <h2>Trace a signal.</h2>
     </div>
     <ul>
       {tags.map((tag) => (

@@ -6,7 +6,6 @@ tags:
   - Notes
   - Meta
 draft: false
-featured: true
 ---
 
 This is the first mark on a new page.

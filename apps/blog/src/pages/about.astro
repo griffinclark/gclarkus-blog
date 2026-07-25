@@ -1,15 +1,17 @@
 ---
+import SignalGlyph from '@components/SignalGlyph.astro';
 import BaseLayout from '@layouts/BaseLayout.astro';
 ---
 
 <BaseLayout title="About" description="About Griffin Clark and gclark.us.">
   <section class="about">
     <div class="about__heading">
-      <p class="eyebrow">About this place</p>
+      <p class="eyebrow">About this record</p>
       <h1>Griffin<br />Clark</h1>
+      <SignalGlyph label="Field ID" value="GC" detail="independent / 2026" />
     </div>
     <div class="about__body prose">
-      <p class="lede">I’m Griffin. This is my independent corner of the internet.</p>
+      <p class="lede">I’m Griffin. This is my independent record on the web.</p>
       <p>
         I use it to work through ideas in public: software and the systems around it,
         creative practice, tools, organizations, and the things that become clearer

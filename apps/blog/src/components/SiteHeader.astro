@@ -7,11 +7,14 @@ const links = [
 ---
 
 <header class="site-header">
-  <a class="wordmark" href="/" aria-label="Griffin Clark, home">
-    <span class="wordmark__primary">GC</span>
-    <span class="wordmark__divider" aria-hidden="true">/</span>
-    <span class="wordmark__secondary">US</span>
-  </a>
+  <div class="site-header__identity">
+    <a class="wordmark" href="/" aria-label="Griffin Clark, home">
+      <span class="wordmark__primary">GC</span>
+      <span class="wordmark__divider" aria-hidden="true">—</span>
+      <span class="wordmark__secondary">01</span>
+    </a>
+    <span class="site-header__status"><i></i> Independent signal</span>
+  </div>
 
   <nav aria-label="Main navigation">
     {links.map((link) => (
@@ -21,8 +24,8 @@ const links = [
     ))}
     <a href="/rss.xml">RSS</a>
     <button class="theme-toggle" type="button" aria-label="Toggle color theme">
-      <span class="theme-toggle__sun" aria-hidden="true">Light</span>
-      <span class="theme-toggle__moon" aria-hidden="true">Dark</span>
+      <span class="theme-toggle__sun" aria-hidden="true">Day</span>
+      <span class="theme-toggle__moon" aria-hidden="true">Night</span>
     </button>
   </nav>
 </header>
@@ -35,5 +38,9 @@ const links = [
     const next = root.dataset.theme === 'dark' ? 'light' : 'dark';
     root.dataset.theme = next;
     localStorage.setItem('theme', next);
+    document.querySelector('meta[name="theme-color"]')?.setAttribute(
+      'content',
+      next === 'dark' ? '#081720' : '#e8ece9',
+    );
   });
 </script>
