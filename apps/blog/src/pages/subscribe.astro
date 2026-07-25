@@ -1,0 +1,36 @@
+---
+import SubscribeCard from '@components/SubscribeCard.astro';
+import BaseLayout from '@layouts/BaseLayout.astro';
+---
+
+<BaseLayout
+  title="Subscribe"
+  description="Get new posts from Griffin Clark by email, or follow the RSS feed."
+>
+  <section class="subscribe-page">
+    <header class="page-intro">
+      <p class="eyebrow">Subscribe</p>
+      <h1>Keep up with new writing.</h1>
+      <p>
+        Choose email for the easy route, or take the RSS feed wherever you already read.
+      </p>
+    </header>
+
+    <SubscribeCard />
+
+    <div class="subscribe-page__notes" aria-label="Subscription details">
+      <div>
+        <h2>Delivery</h2>
+        <p>Feedrabbit checks for new posts and sends them without ads.</p>
+      </div>
+      <div>
+        <h2>Privacy</h2>
+        <p>Your email goes to Feedrabbit. This site never receives or stores it.</p>
+      </div>
+      <div>
+        <h2>Control</h2>
+        <p>Change the cadence or unsubscribe through Feedrabbit whenever you want.</p>
+      </div>
+    </div>
+  </section>
+</BaseLayout>

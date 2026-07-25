@@ -1,18 +1,10 @@
 <svg xmlns="http://www.w3.org/2000/svg" viewBox="0 0 1200 630">
-  <defs>
-    <pattern id="grid" width="48" height="48" patternUnits="userSpaceOnUse">
-      <path d="M48 0H0V48" fill="none" stroke="#aab6b7" stroke-opacity=".28"/>
-    </pattern>
-  </defs>
-  <rect width="1200" height="630" fill="#e8ece9"/>
-  <rect width="1200" height="630" fill="url(#grid)"/>
-  <path d="M0 52h1200M0 578h1200" stroke="#13242e" stroke-width="2"/>
-  <path d="M70 92h1060M70 538h1060" stroke="#aab6b7"/>
-  <path d="M880 105c118 36 202 136 197 230-4 82-71 173-174 187-105 14-216-67-229-166-14-106 80-284 206-251Zm-4 54c86 26 148 100 144 169-3 60-52 127-128 137-77 10-158-50-168-122-10-78 59-208 152-184Zm-5 55c56 17 96 65 94 110-2 39-34 82-83 89-50 7-103-32-109-79-7-51 38-135 98-120Z" fill="none" stroke="#1558d6" stroke-width="3"/>
-  <circle cx="876" cy="317" r="7" fill="#ff5b35"/>
-  <text x="70" y="150" fill="#1558d6" font-family="monospace" font-size="22" letter-spacing="4">GCLARK.US / INDEPENDENT FIELD RECORD</text>
-  <text x="70" y="345" fill="#13242e" font-family="Georgia,serif" font-size="124" letter-spacing="-6">Signal,</text>
-  <text x="70" y="465" fill="#1558d6" font-family="Georgia,serif" font-size="124" font-style="italic" letter-spacing="-6">with depth.</text>
-  <text x="70" y="560" fill="#13242e" font-family="monospace" font-size="18">39.0968° N / 120.0324° W</text>
-  <text x="1035" y="560" fill="#13242e" font-family="monospace" font-size="20">GC—01</text>
+  <rect width="1200" height="630" fill="#fbfcfa"/>
+  <rect x="74" y="70" width="1052" height="490" rx="10" fill="#f2f6f3" stroke="#d9e0dc" stroke-width="2"/>
+  <rect x="74" y="70" width="12" height="490" rx="6" fill="#246f94"/>
+  <text x="136" y="182" fill="#246f94" font-family="monospace" font-size="24" letter-spacing="2">GCLARK.US</text>
+  <text x="136" y="330" fill="#17241f" font-family="Georgia,serif" font-size="92" font-weight="600" letter-spacing="-3">Griffin Clark</text>
+  <text x="136" y="405" fill="#65726c" font-family="Arial,sans-serif" font-size="34">Software, systems, and creative work.</text>
+  <line x1="136" y1="484" x2="1060" y2="484" stroke="#d9e0dc" stroke-width="2"/>
+  <circle cx="1038" cy="510" r="10" fill="#78b7d5"/>
 </svg>

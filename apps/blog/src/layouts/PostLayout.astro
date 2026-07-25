@@ -1,7 +1,7 @@
 ---
 import BaseLayout from './BaseLayout.astro';
 import type { Post } from '@lib/posts';
-import { getReadingTime } from '@lib/posts';
+import { getReadingTime, slugifyTag } from '@lib/posts';
 
 interface Props {
   post: Post;
@@ -16,7 +16,6 @@ const published = post.data.publishedOn.toLocaleDateString('en-US', {
 });
 const cover = post.data.cover;
 const readingTime = getReadingTime(post.body);
-const recordDate = post.data.publishedOn.toISOString().slice(0, 10).replaceAll('-', '.');
 ---
 
 <BaseLayout
@@ -27,22 +26,19 @@ const recordDate = post.data.publishedOn.toISOString().slice(0, 10).replaceAll('
 >
   <article class="post">
     <header class="post__header">
-      <a class="eyebrow eyebrow--back" href="/posts/">← All writing</a>
+      <a class="back-link" href="/posts/">← All writing</a>
       <div class="post__meta">
         <time datetime={post.data.publishedOn.toISOString()}>{published}</time>
-        <span>{readingTime} minute read</span>
+        <span aria-hidden="true">·</span>
+        <span>{readingTime} min read</span>
       </div>
       <h1>{post.data.title}</h1>
       <p class="post__deck">{post.data.description}</p>
       <ul class="tag-list" aria-label="Tags">
-        {post.data.tags.map((tag) => <li>{tag}</li>)}
+        {post.data.tags.map((tag) => (
+          <li><a href={`/tags/${slugifyTag(tag)}/`}>{tag}</a></li>
+        ))}
       </ul>
-      <div class="post__record-strip" aria-label="Publication record">
-        <span><b>Record</b>{recordDate}</span>
-        <span><b>Format</b>Markdown</span>
-        <span><b>Depth</b>{readingTime} min</span>
-        <span class="post__record-status"><i></i>Published</span>
-      </div>
     </header>
 
     {cover && <img class="post__cover" src={cover} alt="" />}
@@ -52,9 +48,8 @@ const recordDate = post.data.publishedOn.toISOString().slice(0, 10).replaceAll('
     </div>
 
     <footer class="post__end">
-      <span aria-hidden="true">◆</span>
       <p>Thanks for reading.</p>
-      <a href="/rss.xml">Follow future notes via RSS</a>
+      <a href="/subscribe/">Get future notes by email →</a>
     </footer>
   </article>
 </BaseLayout>

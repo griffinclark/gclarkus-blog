@@ -3,14 +3,10 @@ import { SITE } from '@lib/site';
 ---
 
 <footer class="site-footer">
-  <div>
-    <p class="site-footer__mark">{SITE.shortTitle}</p>
-    <p>An independent record of software, systems, and creative practice.</p>
-  </div>
-  <div class="site-footer__links">
-    <a href="/rss.xml">RSS feed</a>
+  <p>© {new Date().getFullYear()} {SITE.author}</p>
+  <nav aria-label="Footer navigation">
+    <a href="/subscribe/">Email updates</a>
+    <a href="/rss.xml">RSS</a>
     <a href="https://cms.gclark.us/" rel="nofollow">Notebook</a>
-    <span>39.0968° N / {new Date().getFullYear()}</span>
-    <span>© {SITE.author}</span>
-  </div>
+  </nav>
 </footer>

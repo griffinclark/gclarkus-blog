@@ -1,0 +1,28 @@
+---
+import { SITE } from '@lib/site';
+
+interface Props {
+  class?: string;
+}
+
+const { class: className } = Astro.props;
+const rssUrl = new URL('/rss.xml', SITE.url);
+const emailSubscribeUrl = new URL('/subscriptions/new', 'https://feedrabbit.com');
+emailSubscribeUrl.searchParams.set('url', rssUrl.href);
+---
+
+<aside class:list={['subscribe-card', className]} aria-labelledby="subscribe-card-title">
+  <div>
+    <p class="eyebrow">Email updates</p>
+    <h2 id="subscribe-card-title">Get new posts in your inbox.</h2>
+    <p>
+      Feedrabbit watches the RSS feed and sends an email when I publish.
+      No schedule to remember and no newsletter churn.
+    </p>
+  </div>
+  <div class="subscribe-card__actions">
+    <a class="button-link" href={emailSubscribeUrl}>Subscribe by email</a>
+    <a class="text-link" href={rssUrl}>Use RSS instead</a>
+    <small>Free Feedrabbit account required. Unsubscribe anytime.</small>
+  </div>
+</aside>

@@ -30,7 +30,7 @@ const rssUrl = new URL('/rss.xml', Astro.site ?? SITE.url);
     <meta name="viewport" content="width=device-width" />
     <meta name="generator" content={Astro.generator} />
     <meta name="description" content={description} />
-    <meta name="theme-color" content="#e8ece9" />
+    <meta name="theme-color" content="#fbfcfa" />
     <meta name="color-scheme" content="light dark" />
     <link rel="canonical" href={canonical} />
     <link rel="icon" type="image/svg+xml" href="/favicon.svg" />
@@ -55,7 +55,7 @@ const rssUrl = new URL('/rss.xml', Astro.site ?? SITE.url);
         document.documentElement.dataset.theme = theme;
         document.querySelector('meta[name="theme-color"]')?.setAttribute(
           'content',
-          theme === 'dark' ? '#081720' : '#e8ece9',
+          theme === 'dark' ? '#101714' : '#fbfcfa',
         );
       })();
     </script>

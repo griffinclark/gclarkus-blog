@@ -1,10 +1,10 @@
 {
   "name": "Griffin Clark",
-  "short_name": "GC/US",
+  "short_name": "Griffin Clark",
   "start_url": "/",
   "display": "standalone",
-  "background_color": "#e8ece9",
-  "theme_color": "#e8ece9",
+  "background_color": "#fbfcfa",
+  "theme_color": "#fbfcfa",
   "icons": [
     {
       "src": "/favicon.svg",

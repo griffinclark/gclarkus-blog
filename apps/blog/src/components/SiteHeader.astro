@@ -3,18 +3,12 @@ const currentPath = Astro.url.pathname;
 const links = [
   { href: '/posts/', label: 'Writing' },
   { href: '/about/', label: 'About' },
+  { href: '/subscribe/', label: 'Subscribe' },
 ];
 ---
 
 <header class="site-header">
-  <div class="site-header__identity">
-    <a class="wordmark" href="/" aria-label="Griffin Clark, home">
-      <span class="wordmark__primary">GC</span>
-      <span class="wordmark__divider" aria-hidden="true">—</span>
-      <span class="wordmark__secondary">01</span>
-    </a>
-    <span class="site-header__status"><i></i> Independent signal</span>
-  </div>
+  <a class="wordmark" href="/" aria-label="Griffin Clark, home">Griffin Clark</a>
 
   <nav aria-label="Main navigation">
     {links.map((link) => (
@@ -22,10 +16,10 @@ const links = [
         {link.label}
       </a>
     ))}
-    <a href="/rss.xml">RSS</a>
+    <a class="site-header__rss" href="/rss.xml">RSS</a>
     <button class="theme-toggle" type="button" aria-label="Toggle color theme">
-      <span class="theme-toggle__sun" aria-hidden="true">Day</span>
-      <span class="theme-toggle__moon" aria-hidden="true">Night</span>
+      <span class="theme-toggle__sun" aria-hidden="true">Light</span>
+      <span class="theme-toggle__moon" aria-hidden="true">Dark</span>
     </button>
   </nav>
 </header>
@@ -40,7 +34,7 @@ const links = [
     localStorage.setItem('theme', next);
     document.querySelector('meta[name="theme-color"]')?.setAttribute(
       'content',
-      next === 'dark' ? '#081720' : '#e8ece9',
+      next === 'dark' ? '#101714' : '#fbfcfa',
     );
   });
 </script>

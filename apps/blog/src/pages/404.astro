@@ -1,17 +1,12 @@
 ---
-import SignalGlyph from '@components/SignalGlyph.astro';
 import BaseLayout from '@layouts/BaseLayout.astro';
 ---
 
 <BaseLayout title="Not found" description="That page could not be found.">
   <section class="not-found">
-    <p class="not-found__number" aria-hidden="true">404</p>
-    <div>
-      <p class="eyebrow">Signal not found</p>
-      <h1>No reading here.</h1>
-      <p>The address may have changed, or this record may never have existed.</p>
-      <SignalGlyph label="No return" value="∅" detail="signal absent" />
-      <a class="button-link" href="/">Return home <span>↗</span></a>
-    </div>
+    <p class="eyebrow">404</p>
+    <h1>Page not found.</h1>
+    <p>The address may have changed, or the page may no longer exist.</p>
+    <a class="button-link" href="/">Return home</a>
   </section>
 </BaseLayout>

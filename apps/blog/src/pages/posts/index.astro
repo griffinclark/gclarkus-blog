@@ -1,6 +1,5 @@
 ---
 import PostCard from '@components/PostCard.astro';
-import SignalGlyph from '@components/SignalGlyph.astro';
 import BaseLayout from '@layouts/BaseLayout.astro';
 import { getPublishedPosts } from '@lib/posts';
 
@@ -9,14 +8,9 @@ const posts = await getPublishedPosts();
 
 <BaseLayout title="Writing" description="The complete archive of writing from Griffin Clark.">
   <header class="page-intro">
-    <p class="eyebrow">The archive</p>
+    <p class="eyebrow">Archive</p>
     <h1>Writing</h1>
     <p>Notes, essays, working theories, and the occasional useful detour.</p>
-    <SignalGlyph
-      label="Field index"
-      value={String(posts.length).padStart(2, '0')}
-      detail="published records"
-    />
   </header>
 
   <section class="archive" aria-label="All posts">

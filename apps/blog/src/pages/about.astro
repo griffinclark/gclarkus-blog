@@ -1,17 +1,16 @@
 ---
-import SignalGlyph from '@components/SignalGlyph.astro';
 import BaseLayout from '@layouts/BaseLayout.astro';
 ---
 
 <BaseLayout title="About" description="About Griffin Clark and gclark.us.">
-  <section class="about">
-    <div class="about__heading">
-      <p class="eyebrow">About this record</p>
-      <h1>Griffin<br />Clark</h1>
-      <SignalGlyph label="Field ID" value="GC" detail="independent / 2026" />
-    </div>
-    <div class="about__body prose">
-      <p class="lede">I’m Griffin. This is my independent record on the web.</p>
+  <article class="content-page">
+    <header class="page-intro">
+      <p class="eyebrow">About</p>
+      <h1>Griffin Clark</h1>
+    </header>
+
+    <div class="prose">
+      <p class="lede">I’m Griffin. This is my independent place on the web.</p>
       <p>
         I use it to work through ideas in public: software and the systems around it,
         creative practice, tools, organizations, and the things that become clearer
@@ -23,11 +22,12 @@ import BaseLayout from '@layouts/BaseLayout.astro';
         decides what appears here or whether you get to see it.
       </p>
       <hr />
-      <h2>Elsewhere</h2>
+      <h2>Follow along</h2>
       <p>
-        More links will live here soon. For now, the most reliable way to follow along
-        is the <a href="/rss.xml">RSS feed</a>.
+        The most reliable way to follow new writing is to
+        <a href="/subscribe/">subscribe by email</a> or add the
+        <a href="/rss.xml">RSS feed</a> to your reader.
       </p>
     </div>
-  </section>
+  </article>
 </BaseLayout>
