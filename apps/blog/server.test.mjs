@@ -2,6 +2,33 @@ import assert from 'node:assert/strict';
 import test from 'node:test';
 import { saveAnalyticsPayload, validateAnalyticsPayload } from './analytics.mjs';
 import { validateSubscriber } from './server.mjs';
+import {
+  normalizeChecklistDefinition,
+  renderChecklistBoardHtml,
+} from './src/lib/checklist-markup.ts';
+import { renderLivePostBody } from './src/lib/live-content.ts';
+
+test('renders a checklist block inside repository and instantly published posts', () => {
+  const source =
+    '{% checklist title="Launch <ready>" description="Confirm the release is ready for readers." items=["Review the final copy", "Test mobile & desktop"] /%}';
+  const liveHtml = renderLivePostBody(source);
+  const checklist = normalizeChecklistDefinition({
+    title: 'Launch <ready>',
+    description: 'Confirm the release is ready for readers.',
+    items: ['Review the final copy', 'Test mobile & desktop'],
+  });
+
+  assert.ok(checklist);
+  assert.match(liveHtml, /data-checklist-placeholder/);
+  assert.match(liveHtml, /data-checklist-items="[^"]*Review the final copy/);
+  assert.match(liveHtml, /Launch &lt;ready&gt;/);
+
+  const repositoryHtml = renderChecklistBoardHtml(checklist);
+  assert.match(repositoryHtml, /data-checklist-board/);
+  assert.match(repositoryHtml, /Launch &lt;ready&gt;/);
+  assert.match(repositoryHtml, /Test mobile &amp; desktop/);
+  assert.doesNotMatch(repositoryHtml, /Launch <ready>/);
+});
 
 test('normalizes and accepts supported subscriber profiles', () => {
   const subscriber = validateSubscriber({

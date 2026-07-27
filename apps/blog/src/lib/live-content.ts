@@ -2,6 +2,7 @@ import Markdoc, { type Config, type Node } from '@markdoc/markdoc';
 import { createHash } from 'node:crypto';
 import { FieldValue, Firestore } from '@google-cloud/firestore';
 import matter from 'gray-matter';
+import { normalizeChecklistDefinition } from './checklist-markup.ts';
 
 // GitHub remains the durable source; these collections are the immediate reader overlay.
 const POSTS_COLLECTION = 'live_blog_posts';
@@ -170,8 +171,49 @@ function renderVideo(node: Node, config: Config) {
   );
 }
 
+function renderChecklist(node: Node, config: Config) {
+  const checklist = normalizeChecklistDefinition(node.transformAttributes(config));
+
+  if (!checklist) {
+    return new Markdoc.Tag(
+      'p',
+      { class: 'checklist-live-error' },
+      ['This checklist is missing its title, description, or checkbox items.'],
+    );
+  }
+
+  return new Markdoc.Tag(
+    'div',
+    {
+      class: 'checklist-live-placeholder',
+      'data-checklist-placeholder': '',
+      'data-checklist-title': checklist.title,
+      'data-checklist-description': checklist.description,
+      'data-checklist-items': JSON.stringify(checklist.items),
+    },
+    [
+      new Markdoc.Tag('p', { class: 'eyebrow' }, ['Interactive checklist']),
+      new Markdoc.Tag('h2', {}, [checklist.title]),
+      new Markdoc.Tag('p', {}, [checklist.description]),
+      new Markdoc.Tag(
+        'ol',
+        {},
+        checklist.items.map((item) => new Markdoc.Tag('li', {}, [item])),
+      ),
+    ],
+  );
+}
+
 const markdocConfig: Config = {
   tags: {
+    checklist: {
+      attributes: {
+        title: { type: String, required: true },
+        description: { type: String, required: true },
+        items: { type: Array, required: true },
+      },
+      transform: renderChecklist,
+    },
     video: {
       attributes: {
         url: { type: String, required: true },
@@ -191,6 +233,12 @@ function normalizePublishedOn(value: unknown) {
     return value;
   }
   throw new LiveContentInputError('The post has an invalid publication date.');
+}
+
+export function renderLivePostBody(body: string) {
+  const ast = Markdoc.parse(body);
+  const transformed = Markdoc.transform(ast, markdocConfig);
+  return Markdoc.renderers.html(transformed);
 }
 
 function parsePost(source: Buffer): ParsedPost {
@@ -214,9 +262,6 @@ function parsePost(source: Buffer): ParsedPost {
     throw new LiveContentInputError('The post needs a title and summary.');
   }
 
-  const ast = Markdoc.parse(parsed.content);
-  const transformed = Markdoc.transform(ast, markdocConfig);
-
   return {
     title,
     description,
@@ -225,7 +270,7 @@ function parsePost(source: Buffer): ParsedPost {
     draft: parsed.data.draft !== false,
     cover,
     body: parsed.content,
-    html: Markdoc.renderers.html(transformed),
+    html: renderLivePostBody(parsed.content),
   };
 }
 

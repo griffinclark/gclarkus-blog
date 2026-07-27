@@ -2470,33 +2470,34 @@ body.checklist-modal-open {
   overflow: hidden;
 }
 
-.checklist-page {
-  width: min(100%, 1060px);
-  margin-inline: auto;
+.prose > .checklist-embed {
+  width: min(1040px, var(--shell));
+  margin-block: clamp(54px, 8vw, 86px);
+  margin-inline: calc((100% - min(1040px, var(--shell))) / 2);
+  color: var(--ink-soft);
 }
 
-.checklist-page__kicker {
-  display: flex;
-  align-items: baseline;
-  justify-content: space-between;
-  gap: 30px;
-  margin-top: clamp(56px, 8vw, 92px);
-  margin-bottom: 20px;
-  padding-inline: 2px;
+.checklist-live-placeholder {
+  width: 100%;
+  margin: 3.4em 0;
+  padding: 25px;
+  border: 1px solid var(--ink);
+  border-bottom: 7px solid var(--signal);
+  background: var(--paper-raised);
 }
 
-.checklist-page__kicker .eyebrow {
-  margin: 0;
+.checklist-live-placeholder > :first-child {
+  margin-top: 0;
 }
 
-.checklist-page__kicker > p:last-child {
-  margin: 0;
-  color: var(--muted);
-  font-size: 0.61rem;
-  font-weight: 600;
-  letter-spacing: 0.055em;
-  text-align: right;
-  text-transform: uppercase;
+.checklist-live-placeholder > :last-child {
+  margin-bottom: 0;
+}
+
+.checklist-live-error {
+  padding: 15px 18px;
+  border-left: 5px solid var(--signal);
+  background: var(--paper-raised);
 }
 
 .checklist-board {
@@ -2635,7 +2636,7 @@ body.checklist-modal-open {
   margin-top: clamp(48px, 7vw, 76px);
 }
 
-.checklist-board__title h1 {
+.checklist-board__title h2 {
   max-width: 15ch;
   margin: 0;
   font-size: clamp(3.15rem, 7vw, 6.1rem);
@@ -2643,6 +2644,11 @@ body.checklist-modal-open {
   letter-spacing: -0.078em;
   line-height: 0.93;
   text-wrap: balance;
+}
+
+.checklist-board__title h2::before {
+  display: none;
+  content: none;
 }
 
 .checklist-board__title > p:last-child {
@@ -2712,6 +2718,8 @@ body.checklist-modal-open {
 }
 
 .checklist-items li {
+  margin: 0;
+  padding: 0;
   border-bottom: 1px solid var(--rule);
 }
 
@@ -2894,7 +2902,7 @@ body.checklist-modal-open {
     padding: 28px;
   }
 
-  .checklist-board__title h1 {
+  .checklist-board__title h2 {
     letter-spacing: -0.066em;
   }
 
@@ -2912,16 +2920,6 @@ body.checklist-modal-open {
 }
 
 @media (max-width: 620px) {
-  .checklist-page__kicker {
-    align-items: flex-start;
-    flex-direction: column;
-    gap: 8px;
-  }
-
-  .checklist-page__kicker > p:last-child {
-    text-align: left;
-  }
-
   .checklist-board {
     box-shadow: 5px 5px 0 var(--ink);
   }
@@ -2950,7 +2948,7 @@ body.checklist-modal-open {
     margin-top: 26px;
   }
 
-  .checklist-board__title h1 {
+  .checklist-board__title h2 {
     font-size: clamp(2.65rem, 13vw, 4rem);
   }
 

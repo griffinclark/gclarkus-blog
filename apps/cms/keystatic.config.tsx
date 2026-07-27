@@ -89,6 +89,73 @@ function VideoPreview({
   );
 }
 
+function ChecklistPreview({
+  value,
+}: {
+  value: {
+    readonly title: string;
+    readonly description: string;
+    readonly items: readonly string[];
+  };
+}) {
+  return (
+    <section
+      style={{
+        overflow: 'hidden',
+        border: '1px solid color-mix(in srgb, currentColor 26%, transparent)',
+        background: 'color-mix(in srgb, currentColor 4%, transparent)',
+      }}
+    >
+      <header
+        style={{
+          display: 'grid',
+          gap: 8,
+          padding: '20px 22px',
+          borderBottom: '1px solid color-mix(in srgb, currentColor 18%, transparent)',
+        }}
+      >
+        <small style={{ fontWeight: 700, letterSpacing: '0.08em', textTransform: 'uppercase' }}>
+          Interactive checklist
+        </small>
+        <strong style={{ fontSize: 22 }}>{value.title || 'Untitled checklist'}</strong>
+        {value.description && <span style={{ opacity: 0.72 }}>{value.description}</span>}
+      </header>
+      <ol style={{ display: 'grid', gap: 0, margin: 0, padding: 0, listStyle: 'none' }}>
+        {value.items.length ? (
+          value.items.map((item, index) => (
+            <li
+              key={`${item}-${index}`}
+              style={{
+                display: 'flex',
+                gap: 12,
+                alignItems: 'center',
+                padding: '13px 22px',
+                borderBottom:
+                  index === value.items.length - 1
+                    ? 0
+                    : '1px solid color-mix(in srgb, currentColor 12%, transparent)',
+              }}
+            >
+              <span
+                aria-hidden="true"
+                style={{
+                  width: 18,
+                  height: 18,
+                  flex: '0 0 auto',
+                  border: '1px solid currentColor',
+                }}
+              />
+              <span>{item || 'New checkbox'}</span>
+            </li>
+          ))
+        ) : (
+          <li style={{ padding: '16px 22px', opacity: 0.65 }}>Add at least one checkbox.</li>
+        )}
+      </ol>
+    </section>
+  );
+}
+
 function BlogMark({ colorScheme }: { colorScheme: 'light' | 'dark' }) {
   const ink = colorScheme === 'dark' ? '#f2f1ee' : '#2f2f2f';
   const paper = colorScheme === 'dark' ? '#252525' : '#ffffff';
@@ -139,45 +206,10 @@ export default config({
       mark: BlogMark,
     },
     navigation: {
-      Workspace: ['posts', 'checklist', 'about'],
+      Workspace: ['posts', 'about'],
     },
   },
   singletons: {
-    checklist: singleton({
-      label: 'Checklist',
-      path: 'src/content/checklists/checklist',
-      entryLayout: 'form',
-      format: { data: 'json' },
-      previewUrl: `${blogUrl}/checklist/`,
-      schema: {
-        title: fields.text({
-          label: 'Checklist title',
-          description: 'The main heading readers see on the checklist.',
-          validation: { isRequired: true },
-        }),
-        description: fields.text({
-          label: 'Description',
-          description: 'A short introduction explaining what this checklist helps readers do.',
-          multiline: true,
-          validation: {
-            isRequired: true,
-            length: { min: 20, max: 300 },
-          },
-        }),
-        items: fields.array(
-          fields.text({
-            label: 'Checkbox label',
-            validation: { isRequired: true },
-          }),
-          {
-            label: 'Checkboxes',
-            description: 'Add, remove, and reorder the steps readers can check off.',
-            itemLabel: (props) => props.value || 'New checkbox',
-            validation: { length: { min: 1 } },
-          },
-        ),
-      },
-    }),
     about: singleton({
       label: 'About page',
       path: 'src/content/pages/about',
@@ -282,6 +314,40 @@ export default config({
           label: 'Page',
           extension: 'mdoc',
           components: {
+            checklist: block({
+              label: 'Checklist',
+              description:
+                'Insert an interactive checklist readers can complete, view fullscreen, and download as a PDF.',
+              schema: {
+                title: fields.text({
+                  label: 'Checklist title',
+                  description: 'The heading shown at the top of this checklist.',
+                  validation: { isRequired: true },
+                }),
+                description: fields.text({
+                  label: 'Description',
+                  description: 'Explain what the reader will accomplish with this checklist.',
+                  multiline: true,
+                  validation: {
+                    isRequired: true,
+                    length: { min: 20, max: 300 },
+                  },
+                }),
+                items: fields.array(
+                  fields.text({
+                    label: 'Checkbox label',
+                    validation: { isRequired: true },
+                  }),
+                  {
+                    label: 'Checkboxes',
+                    description: 'Add, remove, and reorder the steps readers can check off.',
+                    itemLabel: (props) => props.value || 'New checkbox',
+                    validation: { length: { min: 1 } },
+                  },
+                ),
+              },
+              ContentView: ChecklistPreview,
+            }),
             video: block({
               label: 'Video',
               description: 'Embed a YouTube or Vimeo video.',
