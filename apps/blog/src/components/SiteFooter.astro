@@ -1,5 +1,6 @@
 ---
 import { SITE } from '@lib/site';
+import SocialLinks from './SocialLinks.astro';
 ---
 
 <footer class="site-footer">
@@ -8,11 +9,9 @@ import { SITE } from '@lib/site';
     <span>Independent notes on the systems behind coding agents.</span>
   </div>
   <nav aria-label="Footer navigation">
-    <a href={SITE.social.github} rel="me">GitHub</a>
-    <a href={SITE.social.linkedin} rel="me">LinkedIn</a>
+    <SocialLinks variant="footer" label="Social profiles" />
     <a href="/subscribe/">Email updates</a>
     <a href="/privacy/">Privacy</a>
-    <a href="https://cms.gclark.us/" rel="nofollow">Blog</a>
     <button class="analytics-settings" type="button" data-analytics-settings>
       Analytics settings
     </button>

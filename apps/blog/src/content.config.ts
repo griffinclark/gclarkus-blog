@@ -17,4 +17,18 @@ const posts = defineCollection({
   }),
 });
 
-export const collections = { posts };
+const pages = defineCollection({
+  loader: glob({
+    base: './src/content/pages',
+    pattern: '**/*.{md,mdoc}',
+  }),
+  schema: ({ image }) =>
+    z.object({
+      title: z.string(),
+      description: z.string(),
+      portrait: image(),
+      portraitAlt: z.string(),
+    }),
+});
+
+export const collections = { pages, posts };

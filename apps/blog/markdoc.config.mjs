@@ -10,5 +10,8 @@ export default defineMarkdocConfig({
         caption: { type: String },
       },
     },
+    socialLinks: {
+      render: component('./src/components/SocialLinks.astro'),
+    },
   },
 });

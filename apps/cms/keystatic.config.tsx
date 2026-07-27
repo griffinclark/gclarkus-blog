@@ -1,5 +1,5 @@
-import { collection, config, fields } from '@keystatic/core';
-import { block } from '@keystatic/core/content-components';
+import { collection, config, fields, singleton } from '@keystatic/core';
+import { block, inline } from '@keystatic/core/content-components';
 
 const blogUrl = import.meta.env.PUBLIC_BLOG_URL || 'http://127.0.0.1:4321';
 
@@ -139,8 +139,60 @@ export default config({
       mark: BlogMark,
     },
     navigation: {
-      Workspace: ['posts'],
+      Workspace: ['posts', 'about'],
     },
+  },
+  singletons: {
+    about: singleton({
+      label: 'About page',
+      path: 'src/content/pages/about',
+      entryLayout: 'content',
+      format: { contentField: 'body' },
+      previewUrl: `${blogUrl}/about/`,
+      schema: {
+        title: fields.text({
+          label: 'Page heading',
+          description: 'The name or heading shown at the top of the About page.',
+          validation: { isRequired: true },
+        }),
+        description: fields.text({
+          label: 'Search description',
+          description: 'Used in search results and social previews.',
+          multiline: true,
+          validation: {
+            isRequired: true,
+            length: { min: 20, max: 160 },
+          },
+        }),
+        portrait: fields.image({
+          label: 'Portrait',
+          description: 'A portrait-oriented photo works best.',
+          directory: 'src/assets',
+          publicPath: '@assets/',
+          validation: { isRequired: true },
+        }),
+        portraitAlt: fields.text({
+          label: 'Portrait description',
+          description: 'Describe the photo for people using screen readers.',
+          multiline: true,
+          validation: { isRequired: true },
+        }),
+        body: fields.markdoc({
+          label: 'About page',
+          extension: 'mdoc',
+          components: {
+            socialLinks: inline({
+              label: 'Social links',
+              description: 'Your GitHub and LinkedIn profile buttons.',
+              schema: {},
+              ContentView() {
+                return <span style={{ fontWeight: 600 }}>GitHub · LinkedIn</span>;
+              },
+            }),
+          },
+        }),
+      },
+    }),
   },
   collections: {
     posts: collection({
