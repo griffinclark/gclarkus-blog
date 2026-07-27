@@ -5,4 +5,8 @@ export const SITE = {
   url: 'https://gclark.us',
   author: 'Griffin Clark',
   email: '',
+  social: {
+    github: 'https://github.com/griffinclark',
+    linkedin: 'https://www.linkedin.com/in/griffin-clark-ai/',
+  },
 } as const;

@@ -1,6 +1,7 @@
 ---
 import { Image } from 'astro:assets';
 import BaseLayout from '@layouts/BaseLayout.astro';
+import { SITE } from '@lib/site';
 import aboutPortrait from '../assets/griffin-clark-about.jpg';
 ---
 
@@ -52,6 +53,11 @@ import aboutPortrait from '../assets/griffin-clark-about.jpg';
           The most reliable way to follow new writing is to
           <a href="/subscribe/">subscribe by email</a> or add the
           <a href="/rss.xml">RSS feed</a> to your reader.
+        </p>
+        <p>
+          You can also find me on
+          <a href={SITE.social.github} rel="me">GitHub</a> and
+          <a href={SITE.social.linkedin} rel="me">LinkedIn</a>.
         </p>
       </div>
     </div>
