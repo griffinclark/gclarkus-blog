@@ -1023,6 +1023,10 @@ main > * {
   margin-top: 0;
 }
 
+.about-layout .prose > article > :first-child {
+  margin-top: 0;
+}
+
 .post {
   width: 100%;
 }
@@ -1210,7 +1214,7 @@ main > * {
 }
 
 .prose .lede,
-.about-layout .prose > p:first-child {
+.about-layout .prose > article > p:first-child {
   color: var(--ink);
   font-size: 1.08em;
   font-weight: 500;

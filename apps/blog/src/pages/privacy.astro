@@ -23,8 +23,7 @@ import BaseLayout from '@layouts/BaseLayout.astro';
       <p>
         If you allow analytics, this site assigns a random first-party visitor
         identifier and a 30-minute session identifier. They are used only for
-        gclark.us and are stored in this site’s private Google Cloud Firestore
-        database.
+        gclark.us and are stored in a private database.
       </p>
       <p>The analytics system records:</p>
       <ul>
@@ -71,9 +70,9 @@ import BaseLayout from '@layouts/BaseLayout.astro';
       <h2>Email subscriptions</h2>
       <p>
         When you subscribe, your email and reader profile are stored privately in
-        Firestore and passed to Buttondown for email delivery. Analytics records
-        the funnel step and selected reader type, but never includes the email
-        address in analytics events.
+        the site’s database and passed to an email delivery provider. Analytics
+        records the funnel step and selected reader type, but never includes the
+        email address in analytics events.
       </p>
     </div>
   </article>

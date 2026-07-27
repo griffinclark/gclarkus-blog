@@ -22,15 +22,15 @@ const emailSubscribeUrl = 'https://buttondown.com/api/emails/embed-subscribe/gcl
   </div>
   <div class="subscribe-card__actions">
     <iframe
-      name="buttondown-subscribe"
-      title="Buttondown subscription response"
+      name="email-subscribe-response"
+      title="Email subscription response"
       hidden
     ></iframe>
     <form
       class="subscribe-card__form"
       action={emailSubscribeUrl}
       method="post"
-      target="buttondown-subscribe"
+      target="email-subscribe-response"
       data-subscribe-form
     >
       <div class="subscribe-form__progress" aria-hidden="true">
@@ -150,7 +150,7 @@ const emailSubscribeUrl = 'https://buttondown.com/api/emails/embed-subscribe/gcl
         class="subscribe-card__form subscribe-form__fallback"
         action={emailSubscribeUrl}
         method="post"
-        target="buttondown-subscribe"
+        target="email-subscribe-response"
       >
         <label for="subscribe-email-fallback">Email address</label>
         <div class="subscribe-card__form-row">
@@ -170,8 +170,8 @@ const emailSubscribeUrl = 'https://buttondown.com/api/emails/embed-subscribe/gcl
 
     <a class="text-link" href={rssUrl}>Use RSS instead</a>
     <small>
-      Your reader profile is stored privately in Firestore. Email delivery is
-      powered by Buttondown. Unsubscribe from any update.
+      Your reader profile is stored privately and used only to deliver and improve
+      these updates. Unsubscribe at any time.
     </small>
   </div>
 </aside>
@@ -348,7 +348,7 @@ const emailSubscribeUrl = 'https://buttondown.com/api/emails/embed-subscribe/gcl
 
         if (!response.ok) throw new Error('Subscriber profile could not be saved.');
 
-        failureStage = 'buttondown';
+        failureStage = 'delivery';
         const deliveryResponse = await fetch(form.action, {
           method: 'POST',
           headers: {
@@ -361,7 +361,7 @@ const emailSubscribeUrl = 'https://buttondown.com/api/emails/embed-subscribe/gcl
         });
 
         if (!deliveryResponse.ok) {
-          throw new Error('Buttondown subscription could not be created.');
+          throw new Error('Email subscription could not be created.');
         }
 
         emitAnalytics('subscribe_saved', {
@@ -383,7 +383,7 @@ const emailSubscribeUrl = 'https://buttondown.com/api/emails/embed-subscribe/gcl
         emitAnalytics('subscribe_error', { stage: failureStage }, true);
         setError(
           submitError,
-          failureStage === 'buttondown'
+          failureStage === 'delivery'
             ? 'I couldn’t add that address yet. It may already be subscribed.'
             : 'I couldn’t save that yet. Please try again.',
         );
