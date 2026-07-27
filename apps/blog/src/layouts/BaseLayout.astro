@@ -41,13 +41,14 @@ const rssUrl = new URL('/rss.xml', Astro.site ?? SITE.url);
     <meta name="theme-color" content="#dfe0dd" />
     <meta name="color-scheme" content="light dark" />
     <link rel="canonical" href={canonical} />
-    <link rel="icon" href="/favicon.ico" sizes="16x16 32x32 48x48 64x64" />
-    <link rel="icon" type="image/png" sizes="32x32" href="/favicon-32x32.png" />
-    <link rel="icon" type="image/png" sizes="16x16" href="/favicon-16x16.png" />
-    <link rel="apple-touch-icon" sizes="180x180" href="/apple-touch-icon.png" />
+    <link rel="icon" type="image/x-icon" href="/favicon.ico?v=g-logo" />
+    <link rel="shortcut icon" type="image/x-icon" href="/favicon.ico?v=g-logo" />
+    <link rel="icon" type="image/png" sizes="32x32" href="/favicon-32x32.png?v=g-logo" />
+    <link rel="icon" type="image/png" sizes="16x16" href="/favicon-16x16.png?v=g-logo" />
+    <link rel="apple-touch-icon" sizes="180x180" href="/apple-touch-icon.png?v=g-logo" />
     <link rel="alternate" type="application/rss+xml" title={`${SITE.title} RSS`} href={rssUrl} />
     <link rel="sitemap" href="/sitemap-index.xml" />
-    <link rel="manifest" href="/site.webmanifest" />
+    <link rel="manifest" href="/site.webmanifest?v=g-logo" />
     <meta property="og:type" content={article ? 'article' : 'website'} />
     <meta property="og:title" content={pageTitle} />
     <meta property="og:description" content={description} />
