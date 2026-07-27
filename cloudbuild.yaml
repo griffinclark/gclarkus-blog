@@ -75,6 +75,8 @@ steps:
       - '0'
       - --max-instances
       - '3'
+      - --set-env-vars
+      - LIVE_CONTENT_AUDIENCE=https://gclarkus-blog-isqd3s5d7q-uw.a.run.app,LIVE_CONTENT_CMS_SERVICE_ACCOUNT=gclarkus-cms-runtime@$PROJECT_ID.iam.gserviceaccount.com
 
   - id: Deploy CMS
     name: gcr.io/google.com/cloudsdktool/cloud-sdk:slim
@@ -104,7 +106,7 @@ steps:
       - --max-instances
       - '2'
       - --set-env-vars
-      - PUBLIC_KEYSTATIC_GITHUB_APP_SLUG=${_KEYSTATIC_GITHUB_APP_SLUG},PUBLIC_BLOG_URL=https://gclark.us
+      - PUBLIC_KEYSTATIC_GITHUB_APP_SLUG=${_KEYSTATIC_GITHUB_APP_SLUG},PUBLIC_BLOG_URL=https://gclark.us,LIVE_CONTENT_SERVICE_URL=https://gclarkus-blog-isqd3s5d7q-uw.a.run.app,LIVE_CONTENT_AUDIENCE=https://gclarkus-blog-isqd3s5d7q-uw.a.run.app
       - --set-secrets
       - KEYSTATIC_GITHUB_CLIENT_ID=keystatic-github-client-id:latest,KEYSTATIC_GITHUB_CLIENT_SECRET=keystatic-github-client-secret:latest,KEYSTATIC_SECRET=keystatic-secret:latest
 

@@ -7,12 +7,14 @@ through Keystatic.
 
 ```text
 apps/
-├── blog/   Public, pre-rendered Astro site
+├── blog/   Public Astro site with live CMS content overlays
 └── cms/    Authenticated Astro + Keystatic writing desk
 ```
 
 The blog owns the Markdown posts and uploaded images. The CMS edits those files
-through GitHub, so the public site has no database, login route, or CMS runtime.
+through GitHub. Published saves are also rendered into a small Firestore overlay
+so readers see them immediately; the repository copy remains the durable source
+of truth and the fallback if live content is unavailable.
 
 ## Local development
 
@@ -50,16 +52,24 @@ Google Cloud Build creates and deploys two Cloud Run services:
 - `gclarkus-cms` serves the blog at `https://cms.gclark.us/`.
 
 Saving a post in the production writing desk commits Markdown or images to this
-repository. A GitHub Actions workflow then submits a Cloud Build that rebuilds
-both services and publishes the new static blog. It authenticates through
-repository- and branch-scoped Workload Identity Federation, so GitHub holds no
-long-lived Google Cloud key.
+repository. Once GitHub confirms the commit, the CMS sends the saved post to the
+blog with a short-lived Google-signed identity token. The blog verifies the CMS
+service identity, stores the rendered post and any new images in Firestore, and
+serves that version on the next request (with an in-process cache of less than
+one second).
+
+A GitHub Actions workflow still submits a Cloud Build that rebuilds both services,
+so the live overlay is a fast publishing path rather than a replacement for the
+repository deployment. GitHub authenticates through repository- and branch-scoped
+Workload Identity Federation, so it holds no long-lived Google Cloud key.
 
 The CMS expects these production values:
 
 ```text
 PUBLIC_KEYSTATIC_GITHUB_APP_SLUG=...
 PUBLIC_BLOG_URL=https://gclark.us
+LIVE_CONTENT_SERVICE_URL=https://gclarkus-blog-isqd3s5d7q-uw.a.run.app
+LIVE_CONTENT_AUDIENCE=https://gclarkus-blog-isqd3s5d7q-uw.a.run.app
 KEYSTATIC_GITHUB_CLIENT_ID=...
 KEYSTATIC_GITHUB_CLIENT_SECRET=...
 KEYSTATIC_SECRET=...
@@ -67,9 +77,11 @@ KEYSTATIC_SECRET=...
 
 The three private values are stored in Google Secret Manager. The GitHub App
 slug is public and passed to the CMS image as a Cloud Build substitution. Both
-Cloud Run services scale to zero when idle. Each service has a dedicated
-runtime identity; only the CMS identity can read the three Keystatic secrets.
-Cloud Build also runs as a dedicated deployment identity instead of the
+Cloud Run services scale to zero when idle. Each service has a dedicated runtime
+identity: the CMS can read analytics and the three Keystatic secrets, while the
+blog owns Firestore writes. The instant publishing request crosses that boundary
+with an expiring identity token rather than granting the CMS broader database
+access. Cloud Build also runs as a dedicated deployment identity instead of the
 project's default Editor service account.
 
 ## Subscriber profiles

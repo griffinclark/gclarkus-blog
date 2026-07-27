@@ -3,6 +3,7 @@ import { createHash } from 'node:crypto';
 import { FieldValue, Firestore } from '@google-cloud/firestore';
 import matter from 'gray-matter';
 
+// GitHub remains the durable source; these collections are the immediate reader overlay.
 const POSTS_COLLECTION = 'live_blog_posts';
 const IMAGES_COLLECTION = 'live_blog_images';
 const IMAGE_CHUNK_BYTES = 700 * 1024;

@@ -1,5 +1,5 @@
 ---
-import PostCard from '@components/PostCard.astro';
+import SearchablePostList from '@components/SearchablePostList.astro';
 import BaseLayout from '@layouts/BaseLayout.astro';
 import { getPublishedPosts } from '@lib/posts';
 
@@ -8,12 +8,13 @@ const posts = await getPublishedPosts();
 
 <BaseLayout title="Writing" description="The complete archive of writing from Griffin Clark.">
   <header class="page-intro">
-    <p class="eyebrow">Archive</p>
-    <h1>Writing</h1>
-    <p>Notes, essays, working theories, and the occasional useful detour.</p>
+    <p class="eyebrow">Archive · {posts.length} {posts.length === 1 ? 'dispatch' : 'dispatches'}</p>
+    <h1>All writing.</h1>
+    <p>
+      Notes, essays, working theories, and the occasional useful detour. Search the complete
+      field log by title, topic, or any phrase in the post.
+    </p>
   </header>
 
-  <section class="archive" aria-label="All posts">
-    {posts.map((post, index) => <PostCard post={post} index={index} />)}
-  </section>
+  <SearchablePostList posts={posts} />
 </BaseLayout>

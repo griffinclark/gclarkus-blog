@@ -1,0 +1,136 @@
+---
+import PostCard from '@components/PostCard.astro';
+import type { Post } from '@lib/posts';
+
+interface Props {
+  posts: Post[];
+}
+
+const { posts } = Astro.props;
+const searchPosts = posts.map((post) => ({
+  id: post.id,
+  title: post.data.title,
+  description: post.data.description,
+  tags: post.data.tags,
+  body: post.body,
+}));
+---
+
+<section class="post-directory" aria-labelledby="post-directory-title">
+  {posts.length > 0 ? (
+    <>
+      <div class="post-directory__search">
+        <div class="post-directory__label-row">
+          <label id="post-directory-title" for="post-directory-input">Search the archive</label>
+          <span aria-hidden="true">Press / to focus</span>
+        </div>
+        <div class="post-directory__input-row">
+          <span class="post-directory__search-icon" aria-hidden="true"></span>
+          <input
+            id="post-directory-input"
+            type="search"
+            placeholder="Title, topic, or phrase…"
+            autocomplete="off"
+            aria-describedby="post-directory-summary"
+            data-directory-input
+          />
+          <button type="button" data-directory-clear hidden>Clear</button>
+        </div>
+        <p id="post-directory-summary" aria-live="polite" data-directory-summary>
+          Showing all {posts.length} {posts.length === 1 ? 'post' : 'posts'}, newest first.
+        </p>
+      </div>
+
+      <ol class="post-directory__list" data-directory-list>
+        {posts.map((post, index) => (
+          <li data-directory-post={post.id}>
+            <PostCard post={post} index={index} />
+          </li>
+        ))}
+      </ol>
+
+      <p class="post-directory__empty" data-directory-empty hidden>
+        No notes match that search. Try a shorter phrase or a different topic.
+      </p>
+    </>
+  ) : (
+    <p class="empty-state">The first note is taking shape.</p>
+  )}
+</section>
+
+{
+  posts.length > 0 && (
+    <script is:inline define:vars={{ searchPosts }}>
+      const input = document.querySelector('[data-directory-input]');
+      const clear = document.querySelector('[data-directory-clear]');
+      const summary = document.querySelector('[data-directory-summary]');
+      const empty = document.querySelector('[data-directory-empty]');
+      const items = new Map(
+        [...document.querySelectorAll('[data-directory-post]')].map((item) => [
+          item.dataset.directoryPost,
+          item,
+        ]),
+      );
+
+      const normalize = (value) =>
+        value
+          .toLowerCase()
+          .normalize('NFKD')
+          .replace(/[\u0300-\u036f]/g, '');
+
+      const index = searchPosts.map((post) => ({
+        id: post.id,
+        searchable: normalize(
+          [post.title, post.description, post.tags.join(' '), post.body].join(' '),
+        ),
+      }));
+
+      const filterPosts = () => {
+        const query = input.value.trim();
+        const terms = normalize(query).split(/\s+/).filter(Boolean);
+        let visible = 0;
+
+        for (const post of index) {
+          const matches = terms.every((term) => post.searchable.includes(term));
+          const item = items.get(post.id);
+          if (item) item.hidden = !matches;
+          if (matches) visible += 1;
+        }
+
+        clear.disabled = terms.length === 0;
+        empty.hidden = visible !== 0;
+        summary.textContent =
+          terms.length === 0
+            ? `Showing all ${searchPosts.length} ${
+                searchPosts.length === 1 ? 'post' : 'posts'
+              }, newest first.`
+            : `${visible} ${visible === 1 ? 'post' : 'posts'} matching “${query}”.`;
+      };
+
+      clear.hidden = false;
+      clear.disabled = true;
+      input.addEventListener('input', filterPosts);
+      clear.addEventListener('click', () => {
+        input.value = '';
+        filterPosts();
+        input.focus();
+      });
+
+      document.addEventListener('keydown', (event) => {
+        if (
+          event.key === '/' &&
+          document.activeElement?.tagName !== 'INPUT' &&
+          document.activeElement?.tagName !== 'TEXTAREA'
+        ) {
+          event.preventDefault();
+          input.focus();
+        }
+
+        if (event.key === 'Escape' && document.activeElement === input && input.value) {
+          input.value = '';
+          filterPosts();
+        }
+      });
+    </script>
+  )
+}

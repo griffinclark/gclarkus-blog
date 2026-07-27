@@ -1,11 +1,18 @@
 import type { APIRoute } from 'astro';
+import { GoogleAuth } from 'google-auth-library';
 import { hasCMSAnalyticsAccess } from '../../lib/cms-auth';
-import {
-  LiveContentInputError,
-  syncLiveContent,
-} from '../../lib/live-content';
 
 export const prerender = false;
+
+const liveContentServiceUrl = (
+  import.meta.env.LIVE_CONTENT_SERVICE_URL ||
+  process.env.LIVE_CONTENT_SERVICE_URL ||
+  'https://gclarkus-blog-isqd3s5d7q-uw.a.run.app'
+).replace(/\/+$/, '');
+const liveContentAudience =
+  import.meta.env.LIVE_CONTENT_AUDIENCE ||
+  process.env.LIVE_CONTENT_AUDIENCE ||
+  'https://gclarkus-blog-isqd3s5d7q-uw.a.run.app';
 
 function json(status: number, body: unknown) {
   return new Response(JSON.stringify(body), {
@@ -31,18 +38,32 @@ export const POST: APIRoute = async ({ request, url }) => {
   }
 
   try {
-    const result = await syncLiveContent(await request.json());
-    return json(200, { ok: true, ...result });
-  } catch (error) {
-    if (error instanceof SyntaxError || error instanceof LiveContentInputError) {
-      return json(400, {
-        error:
-          error instanceof Error
-            ? error.message
-            : 'The instant publishing payload is invalid.',
-      });
+    const body = await request.text();
+    if (!body || body.length > 24 * 1024 * 1024) {
+      return json(400, { error: 'The instant publishing payload is invalid.' });
     }
 
+    const identityClient = await new GoogleAuth().getIdTokenClient(liveContentAudience);
+    const identityHeaders = await identityClient.getRequestHeaders();
+    const authorization = identityHeaders.get('authorization');
+    if (!authorization) {
+      throw new Error('Unable to create the CMS service identity token.');
+    }
+
+    const response = await fetch(`${liveContentServiceUrl}/api/content-sync`, {
+      method: 'POST',
+      headers: {
+        Authorization: authorization,
+        'Content-Type': 'application/json',
+      },
+      body,
+      signal: AbortSignal.timeout(20_000),
+    });
+    const result = await response.json().catch(() => ({
+      error: 'The live site returned an invalid response.',
+    }));
+    return json(response.status, result);
+  } catch (error) {
     console.error('Instant content publishing failed.', error);
     return json(503, {
       error: 'The save reached GitHub, but the live site could not be refreshed.',
