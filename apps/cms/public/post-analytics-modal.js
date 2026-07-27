@@ -247,3 +247,5 @@ export function openPostAnalytics(slug) {
   dialog.showModal();
   void load(30);
 }
+
+globalThis.openPostAnalytics = openPostAnalytics;

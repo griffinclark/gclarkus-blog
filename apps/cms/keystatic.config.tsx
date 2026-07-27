@@ -115,6 +115,18 @@ function BlogMark({ colorScheme }: { colorScheme: 'light' | 'dark' }) {
   );
 }
 
+const publicationStatusField = {
+  ...fields.checkbox({
+    label: 'Status',
+    defaultValue: true,
+  }),
+  // Publication is controlled by the editor header, where Save draft and
+  // Publish can be presented as separate, explicit actions.
+  Input() {
+    return null;
+  },
+};
+
 export default config({
   storage: {
     kind: 'github',
@@ -162,8 +174,9 @@ export default config({
           },
         }),
         publishedOn: fields.date({
-          label: 'Publish on',
-          description: 'Future-dated posts stay hidden until the next build after this date.',
+          label: 'Publication date',
+          description:
+            'The date shown to readers. Publishing a future-dated page will move this to today.',
           defaultValue: { kind: 'today' },
           validation: { isRequired: true },
         }),
@@ -171,11 +184,7 @@ export default config({
           label: 'Topics',
           itemLabel: (props) => props.value || 'New topic',
         }),
-        draft: fields.checkbox({
-          label: 'Keep private',
-          description: 'Private pages are excluded from the public site and RSS feed.',
-          defaultValue: true,
-        }),
+        draft: publicationStatusField,
         cover: fields.image({
           label: 'Cover',
           description: 'Optional. A wide landscape image works best.',

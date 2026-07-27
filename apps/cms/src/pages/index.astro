@@ -1,5 +1,11 @@
 ---
+import { hasCMSAnalyticsAccess } from '../lib/cms-auth';
+
 export const prerender = false;
+
+const canViewAnalytics = await hasCMSAnalyticsAccess(Astro.request);
+
+Astro.response.headers.set('Cache-Control', 'private, no-store');
 ---
 
 <!doctype html>
@@ -27,7 +33,11 @@ export const prerender = false;
         </svg>
         Log in with GitHub
       </a>
-      <a class="analytics-link" href="/analytics">View readership analytics</a>
+      {
+        canViewAnalytics && (
+          <a class="analytics-link" href="/analytics">View readership analytics</a>
+        )
+      }
     </main>
   </body>
 </html>

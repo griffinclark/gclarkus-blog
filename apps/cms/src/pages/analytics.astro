@@ -5,8 +5,10 @@ import { hasCMSAnalyticsAccess } from '../lib/cms-auth';
 
 export const prerender = false;
 
+Astro.response.headers.set('Cache-Control', 'private, no-store');
+
 if (!(await hasCMSAnalyticsAccess(Astro.request))) {
-  return Astro.redirect('/api/keystatic/github/login?from=%2Fanalytics');
+  return Astro.redirect('/api/keystatic/github/login');
 }
 
 const report = await getAnalyticsReport({ days: 30 });

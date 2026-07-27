@@ -1,29 +1,40 @@
 ---
 import BaseLayout from '@layouts/BaseLayout.astro';
+import { getPublishedPosts } from '@lib/posts';
+
+const hasPosts = (await getPublishedPosts()).length > 0;
 ---
 
 <BaseLayout
   title="Search"
   description="Search Griffin Clark’s writing by title, topic, or phrase."
-  searchAssets
+  searchAssets={hasPosts}
 >
   <section class="search-page" aria-label="Search writing">
-    <div class="search-panel">
-      <pagefind-config
-        bundle-path="/pagefind/"
-        excerpt-length="30"
-        lang="en"
-      ></pagefind-config>
-      <pagefind-input
-        placeholder="Search posts…"
-        debounce="160"
-        autofocus
-      ></pagefind-input>
-      <pagefind-summary></pagefind-summary>
-    </div>
+    {hasPosts ? (
+      <>
+        <div class="search-panel">
+          <pagefind-config
+            bundle-path="/pagefind/"
+            excerpt-length="30"
+            lang="en"
+          ></pagefind-config>
+          <pagefind-input
+            placeholder="Search posts…"
+            debounce="160"
+            autofocus
+          ></pagefind-input>
+          <pagefind-summary></pagefind-summary>
+        </div>
 
-    <div class="search-results">
-      <pagefind-results max-sub-results="2"></pagefind-results>
-    </div>
+        <div class="search-results">
+          <pagefind-results max-sub-results="2"></pagefind-results>
+        </div>
+      </>
+    ) : (
+      <div class="search-results">
+        <p>There aren’t any published posts to search yet.</p>
+      </div>
+    )}
   </section>
 </BaseLayout>

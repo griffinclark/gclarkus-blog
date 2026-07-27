@@ -21,10 +21,16 @@ const emailSubscribeUrl = 'https://buttondown.com/api/emails/embed-subscribe/gcl
     </p>
   </div>
   <div class="subscribe-card__actions">
+    <iframe
+      name="buttondown-subscribe"
+      title="Buttondown subscription response"
+      hidden
+    ></iframe>
     <form
       class="subscribe-card__form"
       action={emailSubscribeUrl}
       method="post"
+      target="buttondown-subscribe"
       data-subscribe-form
     >
       <div class="subscribe-form__progress" aria-hidden="true">
@@ -128,6 +134,7 @@ const emailSubscribeUrl = 'https://buttondown.com/api/emails/embed-subscribe/gcl
         </div>
 
         <p class="subscribe-form__error" data-submit-error aria-live="polite" hidden></p>
+        <p class="subscribe-form__success" data-submit-success aria-live="polite" hidden></p>
       </fieldset>
 
       <input type="hidden" name="embed" value="1" />
@@ -139,7 +146,12 @@ const emailSubscribeUrl = 'https://buttondown.com/api/emails/embed-subscribe/gcl
           display: none;
         }
       </style>
-      <form class="subscribe-card__form subscribe-form__fallback" action={emailSubscribeUrl} method="post">
+      <form
+        class="subscribe-card__form subscribe-form__fallback"
+        action={emailSubscribeUrl}
+        method="post"
+        target="buttondown-subscribe"
+      >
         <label for="subscribe-email-fallback">Email address</label>
         <div class="subscribe-card__form-row">
           <input
@@ -197,6 +209,7 @@ const emailSubscribeUrl = 'https://buttondown.com/api/emails/embed-subscribe/gcl
     const selectedRole = form.querySelector<HTMLElement>('[data-selected-role]');
     const profileError = form.querySelector<HTMLElement>('[data-profile-error]');
     const submitError = form.querySelector<HTMLElement>('[data-submit-error]');
+    const submitSuccess = form.querySelector<HTMLElement>('[data-submit-success]');
     const progressSteps = form.querySelectorAll<HTMLElement>('[data-progress-step]');
     const roleInputs = form.querySelectorAll<HTMLInputElement>('input[name="subscriberType"]');
 
@@ -212,7 +225,8 @@ const emailSubscribeUrl = 'https://buttondown.com/api/emails/embed-subscribe/gcl
       !otherInput ||
       !selectedRole ||
       !profileError ||
-      !submitError
+      !submitError ||
+      !submitSuccess
     ) {
       return;
     }
@@ -313,9 +327,12 @@ const emailSubscribeUrl = 'https://buttondown.com/api/emails/embed-subscribe/gcl
       submitButton.textContent = 'Saving…';
       form.setAttribute('aria-busy', 'true');
       setError(submitError);
+      submitSuccess.hidden = true;
       emitAnalytics('subscribe_submit', {
         subscriberType: profile.value,
       }, true);
+
+      let failureStage = 'profile_save';
 
       try {
         const response = await fetch('/api/subscribers', {
@@ -331,31 +348,45 @@ const emailSubscribeUrl = 'https://buttondown.com/api/emails/embed-subscribe/gcl
 
         if (!response.ok) throw new Error('Subscriber profile could not be saved.');
 
+        failureStage = 'buttondown';
+        const deliveryResponse = await fetch(form.action, {
+          method: 'POST',
+          headers: {
+            Accept: 'application/json',
+          },
+          body: new URLSearchParams({
+            email: emailInput.value.trim(),
+            embed: '1',
+          }),
+        });
+
+        if (!deliveryResponse.ok) {
+          throw new Error('Buttondown subscription could not be created.');
+        }
+
         emitAnalytics('subscribe_saved', {
           subscriberType: profile.value,
         }, true);
-        submitButton.textContent = 'Saved ✓';
-        const handoffForm = document.createElement('form');
-        handoffForm.action = form.action;
-        handoffForm.method = 'post';
-        handoffForm.hidden = true;
-
-        for (const [name, value] of [
-          ['email', emailInput.value],
-          ['embed', '1'],
-        ]) {
-          const input = document.createElement('input');
-          input.type = 'hidden';
-          input.name = name;
-          input.value = value;
-          handoffForm.append(input);
-        }
-
-        document.body.append(handoffForm);
-        handoffForm.submit();
+        submitButton.textContent = 'Submitted ✓';
+        emailInput.disabled = true;
+        previousButton.disabled = true;
+        stepStatus.textContent = 'Complete · Check your inbox';
+        progressSteps.forEach((progressStep) => {
+          progressStep.removeAttribute('data-active');
+          progressStep.setAttribute('data-complete', '');
+        });
+        submitSuccess.textContent =
+          'You’re on the list. Check your inbox for any confirmation email.';
+        submitSuccess.hidden = false;
+        form.removeAttribute('aria-busy');
       } catch {
-        emitAnalytics('subscribe_error', { stage: 'profile_save' }, true);
-        setError(submitError, 'I couldn’t save that yet. Please try again.');
+        emitAnalytics('subscribe_error', { stage: failureStage }, true);
+        setError(
+          submitError,
+          failureStage === 'buttondown'
+            ? 'I couldn’t add that address yet. It may already be subscribed.'
+            : 'I couldn’t save that yet. Please try again.',
+        );
         submitButton.disabled = false;
         submitButton.textContent = originalButtonText;
         form.removeAttribute('aria-busy');

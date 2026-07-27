@@ -28,10 +28,60 @@ index e7254c7..9e880bb 100644
  function populateItemData(key, options) {
    let {
 diff --git a/node_modules/@keystatic/core/dist/keystatic-core-ui.js b/node_modules/@keystatic/core/dist/keystatic-core-ui.js
-index da052ad..f657a04 100644
+index da052ad..57e069e 100644
 --- a/node_modules/@keystatic/core/dist/keystatic-core-ui.js
 +++ b/node_modules/@keystatic/core/dist/keystatic-core-ui.js
-@@ -2130,7 +2130,7 @@ function useDeleteItem(args) {
+@@ -1022,6 +1022,13 @@ function CollectionPageContent(props) {
+ }
+ const SLUG = '@@slug';
+ const STATUS = '@@status';
++function getPublicationStatus(data) {
++  if (!data || data.draft !== false || !data.publishedOn) {
++    return "Unpublished";
++  }
++  const publishedAt = data.publishedOn instanceof Date ? data.publishedOn.getTime() : Date.parse(data.publishedOn);
++  return Number.isFinite(publishedAt) && publishedAt <= Date.now() ? "Published" : "Unpublished";
++}
+ function CollectionTable(props) {
+   let {
+     searchTerm
+@@ -1118,6 +1125,9 @@ function CollectionTable(props) {
+         if (sortDescriptor.column === STATUS) {
+           return row.status;
+         }
++        if (sortDescriptor.column === "draft") {
++          return getPublicationStatus(other);
++        }
+         return (_other = other === null || other === void 0 ? void 0 : other[sortDescriptor.column]) !== null && _other !== void 0 ? _other : row.name;
+       };
+       const other_0 = mainFiles.kind === 'loaded' ? mainFiles.data : undefined;
+@@ -1138,7 +1148,7 @@ function CollectionTable(props) {
+       }, ...collection.columns.map(column => {
+         const schema_0 = collection.schema[column];
+         return {
+-          name: 'label' in schema_0 && schema_0.label || column,
++          name: column === "draft" ? "Status" : 'label' in schema_0 && schema_0.label || column,
+           key: column
+         };
+       })];
+@@ -1237,6 +1247,16 @@ function CollectionTable(props) {
+           return /*#__PURE__*/jsx(Row, {
+             children: [...(hideStatusColumn ? [] : [statusCell]), nameCell, ...collection.columns.map(column_0 => {
+               var _item_0$data;
++              if (column_0 === "draft") {
++                const publicationStatus = getPublicationStatus(item_0.data);
++                return /*#__PURE__*/jsx(Cell, {
++                  textValue: publicationStatus,
++                  children: /*#__PURE__*/jsx(StatusLight, {
++                    tone: publicationStatus === "Published" ? "positive" : "neutral",
++                    children: publicationStatus
++                  })
++                }, column_0 + item_0.name);
++              }
+               let val;
+               val = (_item_0$data = item_0.data) === null || _item_0$data === void 0 ? void 0 : _item_0$data[column_0];
+               if (val == null) {
+@@ -2130,7 +2150,7 @@ function useDeleteItem(args) {
      try {
        const unscopedTree = unscopedTreeData.kind === 'loaded' ? unscopedTreeData.data.tree : undefined;
        if (!unscopedTree) return false;
@@ -40,7 +90,7 @@ index da052ad..f657a04 100644
          setState({
            kind: 'needs-fork'
          });
-@@ -2141,36 +2141,67 @@ function useDeleteItem(args) {
+@@ -2141,36 +2161,67 @@ function useDeleteItem(args) {
        });
        const deletions = args.initialFiles.map(x => {
          var _getPathPrefix2;
@@ -127,7 +177,16 @@ index da052ad..f657a04 100644
          if (error !== null && error !== void 0 && error.graphQLErrors.some(err_0 => 'type' in err_0 && err_0.type === 'FORBIDDEN' && err_0.message === 'Resource not accessible by integration')) {
            throw new Error(`The GitHub App is unable to commit to the repository. Please ensure that the Keystatic GitHub App is installed in the GitHub repository ${repoInfo.owner}/${repoInfo.name}`);
          }
-@@ -2956,7 +2987,7 @@ function ItemPageInner(props) {
+@@ -2898,7 +2949,7 @@ const storedValSchema$2 = s.type({
+ });
+ function ItemPageInner(props) {
+   var _getPathPrefix, _getPathPrefix2;
+-  const $ = c(115);
++  const $ = c(117);
+   const {
+     collection,
+     config,
+@@ -2956,7 +3007,7 @@ function ItemPageInner(props) {
    if ($[11] !== props.initialFiles || $[12] !== config.storage || $[13] !== currentBasePath) {
      t3 = {
        initialFiles: props.initialFiles,
@@ -136,17 +195,40 @@ index da052ad..f657a04 100644
        basePath: currentBasePath
      };
      $[11] = props.initialFiles;
-@@ -3113,7 +3144,8 @@ function ItemPageInner(props) {
+@@ -3101,8 +3152,10 @@ function ItemPageInner(props) {
+   }
+   useEffect(t9, t10);
+   const t11 = updateResult.kind === "loading";
++  const publicationProps = props.previewProps.schema.kind === "object" ? props.previewProps.fields.draft : undefined;
++  const publicationDateProps = props.previewProps.schema.kind === "object" ? props.previewProps.fields.publishedOn : undefined;
+   let t12;
+-  if ($[49] !== t11 || $[50] !== props.hasChanged || $[51] !== props.onReset || $[52] !== onDelete || $[53] !== onDuplicate || $[54] !== onCopy || $[55] !== onPaste || $[56] !== viewHref || $[57] !== previewHref) {
++  if ($[49] !== t11 || $[50] !== props.hasChanged || $[51] !== props.onReset || $[52] !== onDelete || $[53] !== onDuplicate || $[54] !== onCopy || $[55] !== onPaste || $[56] !== viewHref || $[57] !== previewHref || $[115] !== publicationProps || $[116] !== publicationDateProps) {
+     t12 = /*#__PURE__*/jsx(HeaderActions, {
+       formID: "item-edit-form",
+       isLoading: t11,
+@@ -3113,7 +3166,10 @@ function ItemPageInner(props) {
        onPaste: onPaste,
        onReset: props.onReset,
        viewHref: viewHref,
 -      previewHref: previewHref
 +      previewHref: previewHref,
-+      analyticsSlug: itemSlug
++      analyticsSlug: itemSlug,
++      publicationProps: publicationProps,
++      publicationDateProps: publicationDateProps
      });
      $[49] = t11;
      $[50] = props.hasChanged;
-@@ -3699,7 +3731,7 @@ function CollabItemPage(props) {
+@@ -3125,6 +3181,8 @@ function ItemPageInner(props) {
+     $[56] = viewHref;
+     $[57] = previewHref;
+     $[58] = t12;
++    $[115] = publicationProps;
++    $[116] = publicationDateProps;
+   } else {
+     t12 = $[58];
+   }
+@@ -3699,7 +3757,7 @@ function CollabItemPage(props) {
    return t5;
  }
  function HeaderActions(props) {
@@ -155,50 +237,170 @@ index da052ad..f657a04 100644
    const {
      formID,
      hasChanged,
-@@ -3710,7 +3742,8 @@ function HeaderActions(props) {
+@@ -3710,12 +3768,46 @@ function HeaderActions(props) {
      onCopy,
      onPaste,
      previewHref,
 -    viewHref
 +    viewHref,
-+    analyticsSlug
++    analyticsSlug,
++    publicationProps,
++    publicationDateProps
    } = props;
    const isBelowDesktop = useMediaQuery(breakpointQueries.below.desktop);
    const stringFormatter = useLocalizedStringFormatter(strings);
-@@ -3980,18 +4013,34 @@ function HeaderActions(props) {
-     t14 = $[32];
+   const [deleteAlertIsOpen, setDeleteAlertOpen] = useState(false);
+   const [duplicateAlertIsOpen, setDuplicateAlertOpen] = useState(false);
++  const [publicationAlertIsOpen, setPublicationAlertOpen] = useState(false);
++  const [pendingPublication, setPendingPublication] = useState(null);
++  const now = new Date();
++  const today = `${now.getFullYear()}-${String(now.getMonth() + 1).padStart(2, "0")}-${String(now.getDate()).padStart(2, "0")}`;
++  const hasPublication = (publicationProps === null || publicationProps === void 0 ? void 0 : publicationProps.schema.kind) === "form";
++  const publicationDate = publicationDateProps === null || publicationDateProps === void 0 ? void 0 : publicationDateProps.value;
++  const isPublished = hasPublication && publicationProps.value === false && typeof publicationDate === "string" && publicationDate <= today;
++  useEffect(() => {
++    if (pendingPublication === null || !hasPublication) {
++      return;
++    }
++    const expectedDraft = pendingPublication === "unpublish";
++    const dateIsReady = expectedDraft || typeof publicationDate === "string" && publicationDate <= today;
++    if (publicationProps.value !== expectedDraft || !dateIsReady) {
++      return;
++    }
++    setPendingPublication(null);
++    document.getElementById(formID) === null || document.getElementById(formID) === void 0 || document.getElementById(formID).requestSubmit();
++  }, [formID, hasPublication, pendingPublication, publicationDate, publicationProps, today]);
++  const confirmPublicationChange = () => {
++    if (!hasPublication) {
++      return;
++    }
++    if (!isPublished && publicationDateProps && (typeof publicationDate !== "string" || publicationDate > today)) {
++      publicationDateProps.onChange(today);
++    }
++    const nextDraft = isPublished;
++    publicationProps.onChange(nextDraft);
++    setPendingPublication(nextDraft ? "unpublish" : "publish");
++    setPublicationAlertOpen(false);
++  };
+   let t0;
+   let t1;
+   if ($[0] === Symbol.for("react.memo_cache_sentinel")) {
+@@ -3971,30 +4063,67 @@ function HeaderActions(props) {
+   } else {
+     t13 = $[30];
    }
-   let t15;
+-  let t14;
+-  if ($[31] !== stringFormatter) {
+-    t14 = stringFormatter.format("save");
+-    $[31] = stringFormatter;
+-    $[32] = t14;
+-  } else {
+-    t14 = $[32];
+-  }
+-  let t15;
 -  if ($[33] !== formID || $[34] !== isLoading || $[35] !== t14) {
 -    t15 = /*#__PURE__*/jsx(Button, {
-+  if ($[33] !== formID || $[34] !== isLoading || $[35] !== t14 || $[55] !== analyticsSlug) {
-+    const saveButton = /*#__PURE__*/jsx(Button, {
-       form: formID,
-       isDisabled: isLoading,
-       prominence: "high",
-       type: "submit",
-       children: t14
-     });
-+    const analyticsButton = analyticsSlug ? /*#__PURE__*/jsx(Button, {
-+      prominence: "low",
-+      type: "button",
-+      onPress: () => {
-+        import(/* @vite-ignore */"/post-analytics-modal.js").then(module => {
-+          module.openPostAnalytics(analyticsSlug);
-+        });
-+      },
-+      children: "Analytics"
-+    }) : null;
-+    t15 = /*#__PURE__*/jsxs(Flex, {
-+      alignItems: "center",
-+      gap: "regular",
-+      children: [analyticsButton, saveButton]
+-      form: formID,
+-      isDisabled: isLoading,
+-      prominence: "high",
+-      type: "submit",
+-      children: t14
+-    });
+-    $[33] = formID;
+-    $[34] = isLoading;
+-    $[35] = t14;
+-    $[36] = t15;
+-  } else {
+-    t15 = $[36];
+-  }
++  const t14 = hasPublication ? isPublished ? "Save changes" : "Save draft" : stringFormatter.format("save");
++  const saveButton = /*#__PURE__*/jsx(Button, {
++    form: formID,
++    isDisabled: isLoading || pendingPublication !== null,
++    prominence: hasPublication && !isPublished ? "low" : "high",
++    type: "submit",
++    children: t14
++  });
++  const openPostAnalytics = () => {
++    const openAnalytics = () => {
++      var _globalThis$openPostA;
++      (_globalThis$openPostA = globalThis.openPostAnalytics) === null || _globalThis$openPostA === void 0 || _globalThis$openPostA.call(globalThis, analyticsSlug);
++    };
++    if (globalThis.openPostAnalytics) {
++      openAnalytics();
++      return;
++    }
++    const existingScript = document.querySelector("script[data-post-analytics]");
++    if (existingScript) {
++      existingScript.addEventListener("load", openAnalytics, {
++        once: true
++      });
++      return;
++    }
++    const script = document.createElement("script");
++    script.type = "module";
++    script.src = "/post-analytics-modal.js";
++    script.dataset.postAnalytics = "";
++    script.addEventListener("load", openAnalytics, {
++      once: true
 +    });
-     $[33] = formID;
-     $[34] = isLoading;
-     $[35] = t14;
-     $[36] = t15;
-+    $[55] = analyticsSlug;
++    document.head.append(script);
++  };
++  const analyticsButton = analyticsSlug ? isBelowDesktop ? /*#__PURE__*/jsx(ActionButton, {
++    "aria-label": "Analytics",
++    onPress: openPostAnalytics,
++    children: /*#__PURE__*/jsx(Icon, {
++      src: monitorIcon
++    })
++  }) : /*#__PURE__*/jsx(Button, {
++    prominence: "low",
++    type: "button",
++    onPress: openPostAnalytics,
++    children: "Analytics"
++  }) : null;
++  const publicationStatus = hasPublication && !isBelowDesktop ? /*#__PURE__*/jsx(Badge, {
++    tone: isPublished ? "positive" : "neutral",
++    children: isPublished ? "Published" : "Unpublished"
++  }) : null;
++  const publicationButton = hasPublication ? /*#__PURE__*/jsx(Button, {
++    isDisabled: isLoading || pendingPublication !== null,
++    prominence: isPublished ? "low" : "high",
++    type: "button",
++    onPress: () => setPublicationAlertOpen(true),
++    children: isPublished ? "Unpublish" : "Publish"
++  }) : null;
++  const t15 = /*#__PURE__*/jsxs(Flex, {
++    alignItems: "center",
++    gap: isBelowDesktop ? "small" : "regular",
++    children: [publicationStatus, analyticsButton, saveButton, publicationButton]
++  });
+   let t16;
+   if ($[37] === Symbol.for("react.memo_cache_sentinel")) {
+     t16 = () => setDeleteAlertOpen(false);
+@@ -4065,12 +4194,25 @@ function HeaderActions(props) {
    } else {
-     t15 = $[36];
+     t21 = $[48];
    }
++  const publicationDialog = publicationAlertIsOpen && /*#__PURE__*/jsx(AlertDialog, {
++    title: isPublished ? "Unpublish this page?" : "Publish this page?",
++    tone: isPublished ? "critical" : "neutral",
++    cancelLabel: "Cancel",
++    primaryActionLabel: isPublished ? "Unpublish page" : "Publish page",
++    autoFocusButton: isPublished ? "cancel" : "primary",
++    onPrimaryAction: confirmPublicationChange,
++    children: isPublished ? "This saves your latest edits and removes the page from the public site and RSS feed." : "This saves your latest edits and makes the page public once the site finishes rebuilding."
++  });
++  const publicationDialogContainer = /*#__PURE__*/jsx(DialogContainer, {
++    onDismiss: () => setPublicationAlertOpen(false),
++    children: publicationDialog
++  });
+   let t22;
+   if ($[49] !== indicatorElement || $[50] !== t13 || $[51] !== t15 || $[52] !== t18 || $[53] !== t21) {
+     t22 = /*#__PURE__*/jsxs(Flex, {
+       alignItems: "center",
+       gap: t7,
+-      children: [t8, indicatorElement, t13, t15, t18, t21]
++      children: [t8, indicatorElement, t13, t15, t18, t21, publicationDialogContainer]
+     });
+     $[49] = indicatorElement;
+     $[50] = t13;
