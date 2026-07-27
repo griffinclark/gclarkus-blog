@@ -187,7 +187,9 @@ const storageKey = `gc-checklist:${title}:${items.join('|')}`;
       checkbox.addEventListener('change', () => {
         saveProgress();
         updateProgress();
-        const item = checkbox.closest('[data-checklist-item]')?.textContent?.trim() || 'Checklist item';
+        const item =
+          checkbox.closest('label')?.querySelector<HTMLElement>('.checklist-item__copy')
+            ?.textContent?.trim() || 'Checklist item';
         announce(`${item} ${checkbox.checked ? 'completed' : 'reopened'}.`);
       });
     });
