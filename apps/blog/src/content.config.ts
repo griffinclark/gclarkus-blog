@@ -31,4 +31,16 @@ const pages = defineCollection({
     }),
 });
 
-export const collections = { pages, posts };
+const checklists = defineCollection({
+  loader: glob({
+    base: './src/content/checklists',
+    pattern: '**/*.json',
+  }),
+  schema: z.object({
+    title: z.string().min(1),
+    description: z.string().min(1),
+    items: z.array(z.string().min(1)).min(1),
+  }),
+});
+
+export const collections = { checklists, pages, posts };

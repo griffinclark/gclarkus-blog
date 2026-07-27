@@ -139,10 +139,45 @@ export default config({
       mark: BlogMark,
     },
     navigation: {
-      Workspace: ['posts', 'about'],
+      Workspace: ['posts', 'checklist', 'about'],
     },
   },
   singletons: {
+    checklist: singleton({
+      label: 'Checklist',
+      path: 'src/content/checklists/checklist',
+      entryLayout: 'form',
+      format: { data: 'json' },
+      previewUrl: `${blogUrl}/checklist/`,
+      schema: {
+        title: fields.text({
+          label: 'Checklist title',
+          description: 'The main heading readers see on the checklist.',
+          validation: { isRequired: true },
+        }),
+        description: fields.text({
+          label: 'Description',
+          description: 'A short introduction explaining what this checklist helps readers do.',
+          multiline: true,
+          validation: {
+            isRequired: true,
+            length: { min: 20, max: 300 },
+          },
+        }),
+        items: fields.array(
+          fields.text({
+            label: 'Checkbox label',
+            validation: { isRequired: true },
+          }),
+          {
+            label: 'Checkboxes',
+            description: 'Add, remove, and reorder the steps readers can check off.',
+            itemLabel: (props) => props.value || 'New checkbox',
+            validation: { length: { min: 1 } },
+          },
+        ),
+      },
+    }),
     about: singleton({
       label: 'About page',
       path: 'src/content/pages/about',

@@ -1,0 +1,30 @@
+---
+import ChecklistBoard from '@components/ChecklistBoard.astro';
+import BaseLayout from '@layouts/BaseLayout.astro';
+import { getEntry } from 'astro:content';
+
+const checklist = await getEntry('checklists', 'checklist');
+
+if (!checklist) {
+  throw new Error('The checklist content is missing.');
+}
+---
+
+<BaseLayout
+  title={checklist.data.title}
+  description={checklist.data.description}
+  pageType="checklist"
+>
+  <article class="checklist-page">
+    <div class="checklist-page__kicker">
+      <p class="eyebrow">Practical tool / 01</p>
+      <p>Check it here. Take it fullscreen. Keep a branded copy.</p>
+    </div>
+
+    <ChecklistBoard
+      title={checklist.data.title}
+      description={checklist.data.description}
+      items={checklist.data.items}
+    />
+  </article>
+</BaseLayout>
