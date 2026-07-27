@@ -1,11 +1,5 @@
 ---
-import { hasCMSAnalyticsAccess } from '../lib/cms-auth';
-
 export const prerender = false;
-
-const canViewAnalytics = await hasCMSAnalyticsAccess(Astro.request);
-
-Astro.response.headers.set('Cache-Control', 'private, no-store');
 ---
 
 <!doctype html>
@@ -37,11 +31,6 @@ Astro.response.headers.set('Cache-Control', 'private, no-store');
         </svg>
         Log in with GitHub
       </a>
-      {
-        canViewAnalytics && (
-          <a class="analytics-link" href="/analytics">View readership analytics</a>
-        )
-      }
     </main>
   </body>
 </html>
@@ -125,19 +114,4 @@ Astro.response.headers.set('Cache-Control', 'private, no-store');
     fill: currentColor;
   }
 
-  .analytics-link {
-    min-height: auto;
-    margin-top: 0.9rem;
-    padding: 0.25rem;
-    border: 0;
-    background: transparent;
-    box-shadow: none;
-    color: #706d67;
-    font-size: 0.78rem;
-  }
-
-  .analytics-link:hover {
-    border: 0;
-    box-shadow: none;
-  }
 </style>
