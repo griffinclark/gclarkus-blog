@@ -28,7 +28,7 @@ index e7254c7..9e880bb 100644
  function populateItemData(key, options) {
    let {
 diff --git a/node_modules/@keystatic/core/dist/keystatic-core-ui.js b/node_modules/@keystatic/core/dist/keystatic-core-ui.js
-index da052ad..57e069e 100644
+index da052ad..bd980f8 100644
 --- a/node_modules/@keystatic/core/dist/keystatic-core-ui.js
 +++ b/node_modules/@keystatic/core/dist/keystatic-core-ui.js
 @@ -1022,6 +1022,13 @@ function CollectionPageContent(props) {
@@ -81,7 +81,60 @@ index da052ad..57e069e 100644
                let val;
                val = (_item_0$data = item_0.data) === null || _item_0$data === void 0 ? void 0 : _item_0$data[column_0];
                if (val == null) {
-@@ -2130,7 +2150,7 @@ function useDeleteItem(args) {
+@@ -1927,6 +1947,44 @@ function serializeEntryToFiles(args) {
+     contents: file.contents
+   }))];
+ }
++async function syncLiveContent(commit, additions, deletions, deletedPostPath) {
++  const syncedAdditions = additions.filter(addition => /^apps\/blog\/(?:src\/content\/posts\/[^/]+\.(?:md|mdoc)|public\/images\/posts\/)/.test(addition.path)).map(addition => ({
++    path: addition.path,
++    contents: base64Encode(addition.contents)
++  }));
++  if (!deletedPostPath && !syncedAdditions.some(addition => /^apps\/blog\/src\/content\/posts\/[^/]+\.(?:md|mdoc)$/.test(addition.path))) {
++    return;
++  }
++  const payload = JSON.stringify({
++    commit,
++    additions: syncedAdditions,
++    deletions,
++    deletedPostPath
++  });
++  let lastError;
++  for (let attempt = 0; attempt < 2; attempt++) {
++    try {
++      const response = await fetch('/api/content-sync', {
++        method: 'POST',
++        headers: {
++          'Content-Type': 'application/json'
++        },
++        body: payload
++      });
++      if (!response.ok) {
++        const result = await response.json().catch(() => ({}));
++        throw new Error(result.error || 'The live site could not be refreshed.');
++      }
++      return;
++    } catch (error) {
++      lastError = error;
++    }
++  }
++  console.error('Instant publishing failed after the GitHub save.', lastError);
++  toastQueue.critical('Saved to GitHub. The live update failed, so the site will refresh after the normal deployment.', {
++    timeout: 10000
++  });
++}
+ function useUpsertItem(args) {
+   const [state, setState] = useState({
+     kind: 'idle'
+@@ -2049,6 +2107,7 @@ function useUpsertItem(args) {
+         }
+         const target = (_result$data = result.data) === null || _result$data === void 0 || (_result$data = _result$data.createCommitOnBranch) === null || _result$data === void 0 || (_result$data = _result$data.ref) === null || _result$data === void 0 ? void 0 : _result$data.target;
+         if (target) {
++          await syncLiveContent(target.oid, additions, deletions);
+           setState({
+             kind: 'updated'
+           });
+@@ -2130,7 +2189,7 @@ function useDeleteItem(args) {
      try {
        const unscopedTree = unscopedTreeData.kind === 'loaded' ? unscopedTreeData.data.tree : undefined;
        if (!unscopedTree) return false;
@@ -90,7 +143,7 @@ index da052ad..57e069e 100644
          setState({
            kind: 'needs-fork'
          });
-@@ -2141,36 +2161,67 @@ function useDeleteItem(args) {
+@@ -2141,42 +2200,78 @@ function useDeleteItem(args) {
        });
        const deletions = args.initialFiles.map(x => {
          var _getPathPrefix2;
@@ -177,7 +230,18 @@ index da052ad..57e069e 100644
          if (error !== null && error !== void 0 && error.graphQLErrors.some(err_0 => 'type' in err_0 && err_0.type === 'FORBIDDEN' && err_0.message === 'Resource not accessible by integration')) {
            throw new Error(`The GitHub App is unable to commit to the repository. Please ensure that the Keystatic GitHub App is installed in the GitHub repository ${repoInfo.owner}/${repoInfo.name}`);
          }
-@@ -2898,7 +2949,7 @@ const storedValSchema$2 = s.type({
+         if (error) {
+           throw error;
+         }
++        const target_0 = result.data === null || result.data === void 0 || result.data.createCommitOnBranch === null || result.data.createCommitOnBranch === void 0 || result.data.createCommitOnBranch.ref === null || result.data.createCommitOnBranch.ref === void 0 ? void 0 : result.data.createCommitOnBranch.ref.target;
++        const deletedPostPath = deletions.find(path => /^apps\/blog\/src\/content\/posts\/[^/]+\.(?:md|mdoc)$/.test(path));
++        if (target_0 && deletedPostPath) {
++          await syncLiveContent(target_0.oid, [], deletions, deletedPostPath);
++        }
+         setState({
+           kind: 'updated'
+         });
+@@ -2898,7 +2993,7 @@ const storedValSchema$2 = s.type({
  });
  function ItemPageInner(props) {
    var _getPathPrefix, _getPathPrefix2;
@@ -186,7 +250,7 @@ index da052ad..57e069e 100644
    const {
      collection,
      config,
-@@ -2956,7 +3007,7 @@ function ItemPageInner(props) {
+@@ -2956,7 +3051,7 @@ function ItemPageInner(props) {
    if ($[11] !== props.initialFiles || $[12] !== config.storage || $[13] !== currentBasePath) {
      t3 = {
        initialFiles: props.initialFiles,
@@ -195,7 +259,7 @@ index da052ad..57e069e 100644
        basePath: currentBasePath
      };
      $[11] = props.initialFiles;
-@@ -3101,8 +3152,10 @@ function ItemPageInner(props) {
+@@ -3101,8 +3196,10 @@ function ItemPageInner(props) {
    }
    useEffect(t9, t10);
    const t11 = updateResult.kind === "loading";
@@ -207,7 +271,7 @@ index da052ad..57e069e 100644
      t12 = /*#__PURE__*/jsx(HeaderActions, {
        formID: "item-edit-form",
        isLoading: t11,
-@@ -3113,7 +3166,10 @@ function ItemPageInner(props) {
+@@ -3113,7 +3210,10 @@ function ItemPageInner(props) {
        onPaste: onPaste,
        onReset: props.onReset,
        viewHref: viewHref,
@@ -219,7 +283,7 @@ index da052ad..57e069e 100644
      });
      $[49] = t11;
      $[50] = props.hasChanged;
-@@ -3125,6 +3181,8 @@ function ItemPageInner(props) {
+@@ -3125,6 +3225,8 @@ function ItemPageInner(props) {
      $[56] = viewHref;
      $[57] = previewHref;
      $[58] = t12;
@@ -228,7 +292,7 @@ index da052ad..57e069e 100644
    } else {
      t12 = $[58];
    }
-@@ -3699,7 +3757,7 @@ function CollabItemPage(props) {
+@@ -3699,7 +3801,7 @@ function CollabItemPage(props) {
    return t5;
  }
  function HeaderActions(props) {
@@ -237,7 +301,7 @@ index da052ad..57e069e 100644
    const {
      formID,
      hasChanged,
-@@ -3710,12 +3768,46 @@ function HeaderActions(props) {
+@@ -3710,12 +3812,46 @@ function HeaderActions(props) {
      onCopy,
      onPaste,
      previewHref,
@@ -285,7 +349,7 @@ index da052ad..57e069e 100644
    let t0;
    let t1;
    if ($[0] === Symbol.for("react.memo_cache_sentinel")) {
-@@ -3971,30 +4063,67 @@ function HeaderActions(props) {
+@@ -3971,30 +4107,67 @@ function HeaderActions(props) {
    } else {
      t13 = $[30];
    }
@@ -377,7 +441,7 @@ index da052ad..57e069e 100644
    let t16;
    if ($[37] === Symbol.for("react.memo_cache_sentinel")) {
      t16 = () => setDeleteAlertOpen(false);
-@@ -4065,12 +4194,25 @@ function HeaderActions(props) {
+@@ -4065,12 +4238,25 @@ function HeaderActions(props) {
    } else {
      t21 = $[48];
    }
@@ -388,7 +452,7 @@ index da052ad..57e069e 100644
 +    primaryActionLabel: isPublished ? "Unpublish page" : "Publish page",
 +    autoFocusButton: isPublished ? "cancel" : "primary",
 +    onPrimaryAction: confirmPublicationChange,
-+    children: isPublished ? "This saves your latest edits and removes the page from the public site and RSS feed." : "This saves your latest edits and makes the page public once the site finishes rebuilding."
++    children: isPublished ? "This saves your latest edits and removes the page from the public site and RSS feed." : "This saves your latest edits and makes the page public immediately. A deployment still runs as a durable fallback."
 +  });
 +  const publicationDialogContainer = /*#__PURE__*/jsx(DialogContainer, {
 +    onDismiss: () => setPublicationAlertOpen(false),

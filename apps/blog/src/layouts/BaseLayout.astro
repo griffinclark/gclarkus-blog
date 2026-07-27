@@ -10,7 +10,6 @@ interface Props {
   description?: string;
   image?: string;
   article?: boolean;
-  searchAssets?: boolean;
   pageType?: string;
   postSlug?: string;
 }
@@ -20,7 +19,6 @@ const {
   description = SITE.description,
   image = '/social-card.jpg',
   article = false,
-  searchAssets = false,
   pageType,
   postSlug,
 } = Astro.props;
@@ -50,12 +48,6 @@ const rssUrl = new URL('/rss.xml', Astro.site ?? SITE.url);
     <link rel="alternate" type="application/rss+xml" title={`${SITE.title} RSS`} href={rssUrl} />
     <link rel="sitemap" href="/sitemap-index.xml" />
     <link rel="manifest" href="/site.webmanifest" />
-    {searchAssets && (
-      <>
-        <link rel="stylesheet" href="/pagefind/pagefind-component-ui.css" />
-        <script is:inline type="module" src="/pagefind/pagefind-component-ui.js"></script>
-      </>
-    )}
     <meta property="og:type" content={article ? 'article' : 'website'} />
     <meta property="og:title" content={pageTitle} />
     <meta property="og:description" content={description} />

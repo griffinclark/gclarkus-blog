@@ -84,6 +84,13 @@ source, delivery provider, and created/updated timestamps. The blog handles
 writes through `/api/subscribers` using its Cloud Run service identity; no
 Firestore credentials or write permissions are exposed to the browser.
 
+Firestore mobile and web clients are denied by default through the versioned
+[`firestore.rules`](firestore.rules) policy. Server-side access bypasses those
+rules and is controlled with IAM: the blog runtime has the Firestore User role,
+while the CMS runtime has the read-only Firestore Viewer role. Both runtimes use
+Google-managed workload identities rather than downloadable service-account
+keys.
+
 Review subscriber records in the
 [Firestore data viewer](https://console.cloud.google.com/firestore/databases/-default-/data/panel/subscribers?project=gclarkus-blog).
 

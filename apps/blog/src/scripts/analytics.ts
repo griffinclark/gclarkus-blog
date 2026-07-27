@@ -421,34 +421,23 @@ function startVideoTracking() {
 }
 
 function startSearchTracking() {
-  const host = document.querySelector<HTMLElement>('pagefind-input');
-  if (!host) return;
+  const input = document.querySelector<HTMLInputElement>('[data-search-input]');
+  if (!input) return;
 
-  let attempts = 0;
-  const connect = () => {
-    attempts += 1;
-    const input = host.shadowRoot?.querySelector<HTMLInputElement>('input');
-    if (!input) {
-      if (attempts < 24) window.setTimeout(connect, 250);
-      return;
-    }
-
-    let timer: number | undefined;
-    input.addEventListener('input', () => {
-      activeSearchTerm = input.value.trim().slice(0, 100);
-      window.clearTimeout(timer);
-      timer = window.setTimeout(() => {
-        if (
-          activeSearchTerm.length >= 2 &&
-          activeSearchTerm !== lastTrackedSearch
-        ) {
-          lastTrackedSearch = activeSearchTerm;
-          track('search', { searchTerm: activeSearchTerm });
-        }
-      }, 700);
-    });
-  };
-  connect();
+  let timer: number | undefined;
+  input.addEventListener('input', () => {
+    activeSearchTerm = input.value.trim().slice(0, 100);
+    window.clearTimeout(timer);
+    timer = window.setTimeout(() => {
+      if (
+        activeSearchTerm.length >= 2 &&
+        activeSearchTerm !== lastTrackedSearch
+      ) {
+        lastTrackedSearch = activeSearchTerm;
+        track('search', { searchTerm: activeSearchTerm });
+      }
+    }, 700);
+  });
 }
 
 function startWebVitalsTracking() {

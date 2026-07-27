@@ -7,7 +7,7 @@ import { fileURLToPath } from 'node:url';
 import { FieldValue, Firestore } from '@google-cloud/firestore';
 import { saveAnalyticsPayload, validateAnalyticsPayload } from './analytics.mjs';
 
-const root = fileURLToPath(new URL('./dist/', import.meta.url));
+const root = fileURLToPath(new URL('./dist/client/', import.meta.url));
 const immutableAssetsRoot = `${join(root, '_assets')}${sep}`;
 const port = Number(process.env.PORT || 8080);
 const subscriberTypes = new Set([
@@ -27,6 +27,7 @@ const subscriberTypeLabels = {
   other: 'Other',
 };
 let firestore;
+let astroHandlerPromise;
 const analyticsRateLimits = new Map();
 const mimeTypes = new Map([
   ['.css', 'text/css; charset=utf-8'],
@@ -274,7 +275,17 @@ async function resolveFile(pathname) {
     }
   }
 
-  return join(root, '404.html');
+  return null;
+}
+
+async function getAstroHandler() {
+  astroHandlerPromise ??= import('./dist/server/entry.mjs').then((module) => {
+    if (typeof module.handler !== 'function') {
+      throw new Error('The Astro middleware handler is missing.');
+    }
+    return module.handler;
+  });
+  return astroHandlerPromise;
 }
 
 export function createBlogServer() {
@@ -292,18 +303,33 @@ export function createBlogServer() {
     }
 
     const file = await resolveFile(url.pathname);
-    const isNotFound = file.endsWith('/404.html') && url.pathname !== '/404.html';
+    if (file) {
+      response.statusCode = 200;
+      response.setHeader(
+        'Cache-Control',
+        file.startsWith(immutableAssetsRoot)
+          ? 'public, max-age=31536000, immutable'
+          : 'public, max-age=0, must-revalidate',
+      );
+      response.setHeader('Content-Type', mimeTypes.get(extname(file)) || 'application/octet-stream');
+      response.setHeader('X-Content-Type-Options', 'nosniff');
+      createReadStream(file).pipe(response);
+      return;
+    }
 
-    response.statusCode = isNotFound ? 404 : 200;
-    response.setHeader(
-      'Cache-Control',
-      file.startsWith(immutableAssetsRoot)
-        ? 'public, max-age=31536000, immutable'
-        : 'public, max-age=0, must-revalidate',
-    );
-    response.setHeader('Content-Type', mimeTypes.get(extname(file)) || 'application/octet-stream');
-    response.setHeader('X-Content-Type-Options', 'nosniff');
-    createReadStream(file).pipe(response);
+    try {
+      const handler = await getAstroHandler();
+      await handler(request, response, (error) => {
+        if (response.writableEnded) return;
+        if (error) console.error('Astro request handling failed.', error);
+        sendJson(response, 500, { error: 'The site could not serve this request.' });
+      });
+    } catch (error) {
+      console.error('Astro request handling failed.', error);
+      if (!response.writableEnded) {
+        sendJson(response, 500, { error: 'The site could not serve this request.' });
+      }
+    }
   });
 }
 

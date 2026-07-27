@@ -31,9 +31,14 @@ function readCookie(request: Request, name: string) {
   return '';
 }
 
-export async function hasCMSAnalyticsAccess(request: Request) {
+export function getCMSAccessToken(request: Request) {
   const accessToken = readCookie(request, ACCESS_TOKEN_COOKIE);
-  if (!accessToken || accessToken.length > 512) return false;
+  return accessToken && accessToken.length <= 512 ? accessToken : '';
+}
+
+export async function hasCMSAnalyticsAccess(request: Request) {
+  const accessToken = getCMSAccessToken(request);
+  if (!accessToken) return false;
 
   const cacheKey = createHash('sha256').update(accessToken).digest('hex');
   const cached = authCache.get(cacheKey);

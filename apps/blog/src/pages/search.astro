@@ -2,33 +2,43 @@
 import BaseLayout from '@layouts/BaseLayout.astro';
 import { getPublishedPosts } from '@lib/posts';
 
-const hasPosts = (await getPublishedPosts()).length > 0;
+const posts = await getPublishedPosts();
+const hasPosts = posts.length > 0;
+const searchPosts = posts.map((post) => ({
+  title: post.data.title,
+  description: post.data.description,
+  tags: post.data.tags,
+  body: post.body,
+  href: `/posts/${post.id}/`,
+}));
 ---
 
 <BaseLayout
   title="Search"
   description="Search Griffin Clark’s writing by title, topic, or phrase."
-  searchAssets={hasPosts}
 >
   <section class="search-page" aria-label="Search writing">
     {hasPosts ? (
       <>
         <div class="search-panel">
-          <pagefind-config
-            bundle-path="/pagefind/"
-            excerpt-length="30"
-            lang="en"
-          ></pagefind-config>
-          <pagefind-input
-            placeholder="Search posts…"
-            debounce="160"
-            autofocus
-          ></pagefind-input>
-          <pagefind-summary></pagefind-summary>
+          <div class="search-input-wrapper">
+            <span aria-hidden="true">⌕</span>
+            <input
+              class="search-input"
+              type="search"
+              placeholder="Search posts…"
+              autocomplete="off"
+              autofocus
+              data-search-input
+            />
+          </div>
+          <p class="search-summary" aria-live="polite" data-search-summary>
+            Start typing to search {posts.length} {posts.length === 1 ? 'post' : 'posts'}.
+          </p>
         </div>
 
-        <div class="search-results">
-          <pagefind-results max-sub-results="2"></pagefind-results>
+        <div class="search-results" data-search-results>
+          <ol class="search-result-list"></ol>
         </div>
       </>
     ) : (
@@ -38,3 +48,81 @@ const hasPosts = (await getPublishedPosts()).length > 0;
     )}
   </section>
 </BaseLayout>
+
+{
+  hasPosts && (
+    <script is:inline define:vars={{ searchPosts }}>
+      const input = document.querySelector('[data-search-input]');
+      const summary = document.querySelector('[data-search-summary]');
+      const list = document.querySelector('.search-result-list');
+
+      const normalize = (value) =>
+        value
+          .toLowerCase()
+          .normalize('NFKD')
+          .replace(/[\u0300-\u036f]/g, '');
+
+      const searchablePosts = searchPosts.map((post) => ({
+        ...post,
+        searchable: normalize(
+          [post.title, post.description, post.tags.join(' '), post.body].join(' '),
+        ),
+      }));
+
+      const showResults = () => {
+        const query = input.value.trim();
+        const terms = normalize(query).split(/\s+/).filter(Boolean);
+        list.replaceChildren();
+
+        if (terms.length === 0) {
+          summary.textContent = `Start typing to search ${searchPosts.length} ${
+            searchPosts.length === 1 ? 'post' : 'posts'
+          }.`;
+          return;
+        }
+
+        const results = searchablePosts
+          .filter((post) => terms.every((term) => post.searchable.includes(term)))
+          .map((post) => {
+            const title = normalize(post.title);
+            const tags = normalize(post.tags.join(' '));
+            const score = terms.reduce(
+              (total, term) =>
+                total +
+                (title.includes(term) ? 10 : 0) +
+                (tags.includes(term) ? 4 : 0),
+              0,
+            );
+            return { post, score };
+          })
+          .sort((a, b) => b.score - a.score || a.post.title.localeCompare(b.post.title));
+
+        summary.textContent = `${results.length} ${
+          results.length === 1 ? 'result' : 'results'
+        } for “${query}”.`;
+
+        for (const { post } of results) {
+          const item = document.createElement('li');
+          item.className = 'search-result';
+          const card = document.createElement('article');
+          card.className = 'search-result-card';
+          const heading = document.createElement('h2');
+          heading.className = 'search-result-title';
+          const link = document.createElement('a');
+          link.className = 'search-result-link';
+          link.href = post.href;
+          link.textContent = post.title;
+          const excerpt = document.createElement('p');
+          excerpt.className = 'search-result-excerpt';
+          excerpt.textContent = post.description;
+          heading.append(link);
+          card.append(heading, excerpt);
+          item.append(card);
+          list.append(item);
+        }
+      };
+
+      input.addEventListener('input', showResults);
+    </script>
+  )
+}
