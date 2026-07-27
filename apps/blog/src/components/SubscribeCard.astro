@@ -100,41 +100,65 @@ const emailSubscribeUrl = 'https://buttondown.com/api/emails/embed-subscribe/gcl
       </fieldset>
 
       <fieldset class="subscribe-form__step" data-form-step="email" hidden>
-        <legend>Where should I send it?</legend>
+        <legend data-email-entry>Where should I send it?</legend>
 
-        <div class="subscribe-form__selection">
-          <span>I'm a <strong data-selected-role></strong></span>
-          <button type="button" data-previous-step>Change</button>
+        <div data-email-entry>
+          <div class="subscribe-form__selection">
+            <span>I'm a <strong data-selected-role></strong></span>
+            <button type="button" data-previous-step>Change</button>
+          </div>
+
+          <label for="subscribe-email">Email address</label>
+          <div class="subscribe-card__form-row">
+            <input
+              id="subscribe-email"
+              name="email"
+              type="email"
+              maxlength="320"
+              autocomplete="email"
+              inputmode="email"
+              placeholder="you@example.com"
+              required
+            />
+            <button class="button-link" type="submit" data-submit-button>Subscribe →</button>
+          </div>
+
+          <div class="subscribe-form__trap" aria-hidden="true">
+            <label for="subscribe-website">Website</label>
+            <input
+              id="subscribe-website"
+              name="website"
+              type="text"
+              tabindex="-1"
+              autocomplete="off"
+            />
+          </div>
+
+          <p class="subscribe-form__error" data-submit-error aria-live="polite" hidden></p>
         </div>
 
-        <label for="subscribe-email">Email address</label>
-        <div class="subscribe-card__form-row">
-          <input
-            id="subscribe-email"
-            name="email"
-            type="email"
-            maxlength="320"
-            autocomplete="email"
-            inputmode="email"
-            placeholder="you@example.com"
-            required
-          />
-          <button class="button-link" type="submit" data-submit-button>Subscribe →</button>
+        <div
+          class="subscribe-form__success"
+          data-submit-success
+          role="status"
+          aria-live="polite"
+          tabindex="-1"
+          hidden
+        >
+          <span class="subscribe-form__success-mark" aria-hidden="true">
+            <svg viewBox="0 0 32 32" focusable="false">
+              <path d="m8 16.5 5.2 5.2L24.5 10.5"></path>
+            </svg>
+          </span>
+          <div>
+            <p class="subscribe-form__success-kicker">Subscription successful</p>
+            <strong>You’re on the list.</strong>
+            <p>
+              <span data-success-email></span> is subscribed. Check your inbox for a
+              confirmation email.
+            </p>
+          </div>
         </div>
-
-        <div class="subscribe-form__trap" aria-hidden="true">
-          <label for="subscribe-website">Website</label>
-          <input
-            id="subscribe-website"
-            name="website"
-            type="text"
-            tabindex="-1"
-            autocomplete="off"
-          />
-        </div>
-
-        <p class="subscribe-form__error" data-submit-error aria-live="polite" hidden></p>
-        <p class="subscribe-form__success" data-submit-success aria-live="polite" hidden></p>
       </fieldset>
 
       <input type="hidden" name="embed" value="1" />
@@ -210,6 +234,8 @@ const emailSubscribeUrl = 'https://buttondown.com/api/emails/embed-subscribe/gcl
     const profileError = form.querySelector<HTMLElement>('[data-profile-error]');
     const submitError = form.querySelector<HTMLElement>('[data-submit-error]');
     const submitSuccess = form.querySelector<HTMLElement>('[data-submit-success]');
+    const successEmail = form.querySelector<HTMLElement>('[data-success-email]');
+    const emailEntry = form.querySelectorAll<HTMLElement>('[data-email-entry]');
     const progressSteps = form.querySelectorAll<HTMLElement>('[data-progress-step]');
     const roleInputs = form.querySelectorAll<HTMLInputElement>('input[name="subscriberType"]');
 
@@ -226,7 +252,8 @@ const emailSubscribeUrl = 'https://buttondown.com/api/emails/embed-subscribe/gcl
       !selectedRole ||
       !profileError ||
       !submitError ||
-      !submitSuccess
+      !submitSuccess ||
+      !successEmail
     ) {
       return;
     }
@@ -307,6 +334,24 @@ const emailSubscribeUrl = 'https://buttondown.com/api/emails/embed-subscribe/gcl
       selectedProfile()?.focus();
     });
 
+    const showSuccess = (email: string) => {
+      emailInput.disabled = true;
+      previousButton.disabled = true;
+      stepStatus.textContent = 'Complete · Subscription successful';
+      progressSteps.forEach((progressStep) => {
+        progressStep.removeAttribute('data-active');
+        progressStep.setAttribute('data-complete', '');
+      });
+      successEmail.textContent = email;
+      emailEntry.forEach((element) => {
+        element.hidden = true;
+      });
+      submitSuccess.hidden = false;
+      form.dataset.state = 'success';
+      form.removeAttribute('aria-busy');
+      submitSuccess.focus({ preventScroll: true });
+    };
+
     form.addEventListener('submit', async (event) => {
       event.preventDefault();
       const profile = selectedProfile();
@@ -367,18 +412,7 @@ const emailSubscribeUrl = 'https://buttondown.com/api/emails/embed-subscribe/gcl
         emitAnalytics('subscribe_saved', {
           subscriberType: profile.value,
         }, true);
-        submitButton.textContent = 'Submitted ✓';
-        emailInput.disabled = true;
-        previousButton.disabled = true;
-        stepStatus.textContent = 'Complete · Check your inbox';
-        progressSteps.forEach((progressStep) => {
-          progressStep.removeAttribute('data-active');
-          progressStep.setAttribute('data-complete', '');
-        });
-        submitSuccess.textContent =
-          'You’re on the list. Check your inbox for any confirmation email.';
-        submitSuccess.hidden = false;
-        form.removeAttribute('aria-busy');
+        showSuccess(emailInput.value.trim());
       } catch {
         emitAnalytics('subscribe_error', { stage: failureStage }, true);
         setError(
