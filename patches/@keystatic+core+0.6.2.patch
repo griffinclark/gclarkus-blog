@@ -28,10 +28,10 @@ index e7254c7..9e880bb 100644
  function populateItemData(key, options) {
    let {
 diff --git a/node_modules/@keystatic/core/dist/keystatic-core-ui.js b/node_modules/@keystatic/core/dist/keystatic-core-ui.js
-index da052ad..f422f1a 100644
+index da052ad..d19168b 100644
 --- a/node_modules/@keystatic/core/dist/keystatic-core-ui.js
 +++ b/node_modules/@keystatic/core/dist/keystatic-core-ui.js
-@@ -19,6 +19,7 @@ import { ProgressCircle } from '@keystar/ui/progress';
+@@ -20,6 +20,7 @@ import { ProgressCircle } from '@keystar/ui/progress';
  import { SearchField } from '@keystar/ui/search-field';
  import { useMediaQuery, breakpointQueries, css, tokenSchema, injectGlobal, containerQueries, classNames, transition } from '@keystar/ui/style';
  import { TableView, TableHeader, Column, TableBody, Cell, Row } from '@keystar/ui/table';
@@ -39,21 +39,30 @@ index da052ad..f422f1a 100644
  import { p as parseProps, t as toFormattedFormDataError, s as strings, P as PageRoot, a as PageHeader, b as setKeysForArrayValue, g as getKeysForArrayValue, u as useTheme, T as ThemeProvider, c as serializeProps, d as getNewArrayElementKey, e as updateValue, f as getInitialPropsValueFromInitializer, h as createGetPreviewProps, i as PageBody, j as containerWidthForEntryLayout, k as useCreateBranchMutation, l as prettyErrorForCreateBranchMutation, F as FormForEntry, m as clientSideValidateProp, n as setValueToPreviewProps, o as getInitialPropsValue, q as useAssociatedPullRequest, C as CreateBranchDialog, r as useNavItems, v as pluralize, w as useSidebar, S as SidebarDialog, x as SidebarPanel, y as SidebarProvider } from './index-d7e3aa76.js';
  import { u as useRouter, g as getEntryDataFilepath, o as object, a as useTree, b as useBaseCommit, c as useRepoInfo, d as getDirectoriesForTreeKey, e as getTreeKey, f as useData, L as LOADING, h as getTreeNodeAtPath, i as getBlobFromPersistedCache, s as setBlobToPersistedCache, j as blobSha, k as serializeRepoConfig, l as getPathPrefix, m as getAuth, K as KEYSTATIC_CLOUD_API_URL, n as KEYSTATIC_CLOUD_HEADERS, p as getCollectionPath, q as useCurrentBranch, r as isLocalConfig, t as getEntriesInCollectionWithTreeKey, v as getCollectionFormat, w as getCollectionItemPath, x as getSlugGlobForCollection, y as parseRepoConfig, G as GitHubAppShellQuery, z as useConfig, A as useCloudInfo, B as useAwarenessStates, C as getSyncAuth, D as redirectToCloudAuth, E as CloudAppShellQuery, F as useSetTreeSha, H as useCurrentUnscopedTree, I as updateTreeWithChanges, J as hydrateTreeCacheWithEntries, M as scopeEntriesWithPathPrefix, N as fetchGitHubTreeData, O as treeSha, P as getSlugFromState, Q as useYjs, R as getDraft, S as useYjsIfAvailable, T as getCollection, U as suspendOnData, V as useShowRestoredDraftMessage, W as useEventCallback, X as getBranchPrefix, Y as getRepoUrl, Z as getDataFileExtension, _ as isGitHubConfig, $ as setDraft, a0 as delDraft, a1 as useViewer, a2 as useContentPanelState, a3 as ContentPanelProvider, a4 as AppShellErrorContext, a5 as AppStateContext, a6 as ConfigContext, a7 as GitHubAppShellProvider, a8 as LocalAppShellProvider, a9 as useBranches, aa as GitHubAppShellDataContext, ab as getSingletonFormat, ac as getSingletonPath, ad as isCloudConfig, ae as assertValidRepoConfig, af as RouterProvider, ag as CloudInfoProvider, ah as GitHubAppShellDataProvider } from './index-6e4cbd82.js';
  import { jsxs, Fragment, jsx } from 'react/jsx-runtime';
-@@ -1022,6 +1022,13 @@ function CollectionPageContent(props) {
+@@ -1022,6 +1023,22 @@ function CollectionPageContent(props) {
  }
  const SLUG = '@@slug';
  const STATUS = '@@status';
 +function getPublicationStatus(data) {
 +  if (!data || data.draft !== false || !data.publishedOn) {
-+    return "Unpublished";
++    return "Draft";
 +  }
 +  const publishedAt = data.publishedOn instanceof Date ? data.publishedOn.getTime() : Date.parse(data.publishedOn);
-+  return Number.isFinite(publishedAt) && publishedAt <= Date.now() ? "Published" : "Unpublished";
++  if (!Number.isFinite(publishedAt)) {
++    return "Draft";
++  }
++  return publishedAt <= Date.now() ? "Published" : "Scheduled";
++}
++function getPublicationStatusTone(status) {
++  if (status === "Published") {
++    return "positive";
++  }
++  return status === "Scheduled" ? "pending" : "caution";
 +}
  function CollectionTable(props) {
    let {
      searchTerm
-@@ -1118,6 +1125,9 @@ function CollectionTable(props) {
+@@ -1118,6 +1135,9 @@ function CollectionTable(props) {
          if (sortDescriptor.column === STATUS) {
            return row.status;
          }
@@ -63,7 +72,7 @@ index da052ad..f422f1a 100644
          return (_other = other === null || other === void 0 ? void 0 : other[sortDescriptor.column]) !== null && _other !== void 0 ? _other : row.name;
        };
        const other_0 = mainFiles.kind === 'loaded' ? mainFiles.data : undefined;
-@@ -1138,7 +1148,7 @@ function CollectionTable(props) {
+@@ -1138,7 +1158,7 @@ function CollectionTable(props) {
        }, ...collection.columns.map(column => {
          const schema_0 = collection.schema[column];
          return {
@@ -72,7 +81,7 @@ index da052ad..f422f1a 100644
            key: column
          };
        })];
-@@ -1237,6 +1247,16 @@ function CollectionTable(props) {
+@@ -1237,6 +1257,16 @@ function CollectionTable(props) {
            return /*#__PURE__*/jsx(Row, {
              children: [...(hideStatusColumn ? [] : [statusCell]), nameCell, ...collection.columns.map(column_0 => {
                var _item_0$data;
@@ -81,7 +90,7 @@ index da052ad..f422f1a 100644
 +                return /*#__PURE__*/jsx(Cell, {
 +                  textValue: publicationStatus,
 +                  children: /*#__PURE__*/jsx(StatusLight, {
-+                    tone: publicationStatus === "Published" ? "positive" : "neutral",
++                    tone: getPublicationStatusTone(publicationStatus),
 +                    children: publicationStatus
 +                  })
 +                }, column_0 + item_0.name);
@@ -89,7 +98,7 @@ index da052ad..f422f1a 100644
                let val;
                val = (_item_0$data = item_0.data) === null || _item_0$data === void 0 ? void 0 : _item_0$data[column_0];
                if (val == null) {
-@@ -1927,6 +1947,44 @@ function serializeEntryToFiles(args) {
+@@ -1927,6 +1957,44 @@ function serializeEntryToFiles(args) {
      contents: file.contents
    }))];
  }
@@ -134,7 +143,7 @@ index da052ad..f422f1a 100644
  function useUpsertItem(args) {
    const [state, setState] = useState({
      kind: 'idle'
-@@ -2049,6 +2107,7 @@ function useUpsertItem(args) {
+@@ -2049,6 +2117,7 @@ function useUpsertItem(args) {
          }
          const target = (_result$data = result.data) === null || _result$data === void 0 || (_result$data = _result$data.createCommitOnBranch) === null || _result$data === void 0 || (_result$data = _result$data.ref) === null || _result$data === void 0 ? void 0 : _result$data.target;
          if (target) {
@@ -142,7 +151,7 @@ index da052ad..f422f1a 100644
            setState({
              kind: 'updated'
            });
-@@ -2130,7 +2189,7 @@ function useDeleteItem(args) {
+@@ -2130,7 +2199,7 @@ function useDeleteItem(args) {
      try {
        const unscopedTree = unscopedTreeData.kind === 'loaded' ? unscopedTreeData.data.tree : undefined;
        if (!unscopedTree) return false;
@@ -151,7 +160,7 @@ index da052ad..f422f1a 100644
          setState({
            kind: 'needs-fork'
          });
-@@ -2141,42 +2200,78 @@ function useDeleteItem(args) {
+@@ -2141,42 +2210,78 @@ function useDeleteItem(args) {
        });
        const deletions = args.initialFiles.map(x => {
          var _getPathPrefix2;
@@ -249,7 +258,7 @@ index da052ad..f422f1a 100644
          setState({
            kind: 'updated'
          });
-@@ -2896,9 +2991,28 @@ const storedValSchema$2 = s.type({
+@@ -2896,9 +3001,28 @@ const storedValSchema$2 = s.type({
    beforeTreeKey: s.string(),
    files: s.map(s.string(), s.instance(Uint8Array))
  });
@@ -279,7 +288,7 @@ index da052ad..f422f1a 100644
    const {
      collection,
      config,
-@@ -2956,7 +3070,7 @@ function ItemPageInner(props) {
+@@ -2956,7 +3080,7 @@ function ItemPageInner(props) {
    if ($[11] !== props.initialFiles || $[12] !== config.storage || $[13] !== currentBasePath) {
      t3 = {
        initialFiles: props.initialFiles,
@@ -288,7 +297,7 @@ index da052ad..f422f1a 100644
        basePath: currentBasePath
      };
      $[11] = props.initialFiles;
-@@ -3030,6 +3144,7 @@ function ItemPageInner(props) {
+@@ -3030,6 +3154,7 @@ function ItemPageInner(props) {
      t6 = $[35];
    }
    const onUpdate = useEventCallback(t6);
@@ -296,7 +305,7 @@ index da052ad..f422f1a 100644
    let t7;
    if ($[36] !== props.state || $[37] !== formatInfo || $[38] !== collectionConfig) {
      t7 = () => {
-@@ -3101,8 +3216,10 @@ function ItemPageInner(props) {
+@@ -3101,8 +3226,10 @@ function ItemPageInner(props) {
    }
    useEffect(t9, t10);
    const t11 = updateResult.kind === "loading";
@@ -308,7 +317,7 @@ index da052ad..f422f1a 100644
      t12 = /*#__PURE__*/jsx(HeaderActions, {
        formID: "item-edit-form",
        isLoading: t11,
-@@ -3113,7 +3230,10 @@ function ItemPageInner(props) {
+@@ -3113,7 +3240,10 @@ function ItemPageInner(props) {
        onPaste: onPaste,
        onReset: props.onReset,
        viewHref: viewHref,
@@ -320,7 +329,7 @@ index da052ad..f422f1a 100644
      });
      $[49] = t11;
      $[50] = props.hasChanged;
-@@ -3125,6 +3245,8 @@ function ItemPageInner(props) {
+@@ -3125,6 +3255,8 @@ function ItemPageInner(props) {
      $[56] = viewHref;
      $[57] = previewHref;
      $[58] = t12;
@@ -329,7 +338,7 @@ index da052ad..f422f1a 100644
    } else {
      t12 = $[58];
    }
-@@ -3699,7 +3821,7 @@ function CollabItemPage(props) {
+@@ -3699,7 +3831,7 @@ function CollabItemPage(props) {
    return t5;
  }
  function HeaderActions(props) {
@@ -338,7 +347,7 @@ index da052ad..f422f1a 100644
    const {
      formID,
      hasChanged,
-@@ -3710,12 +3832,46 @@ function HeaderActions(props) {
+@@ -3710,12 +3842,46 @@ function HeaderActions(props) {
      onCopy,
      onPaste,
      previewHref,
@@ -386,7 +395,7 @@ index da052ad..f422f1a 100644
    let t0;
    let t1;
    if ($[0] === Symbol.for("react.memo_cache_sentinel")) {
-@@ -3971,30 +4127,67 @@ function HeaderActions(props) {
+@@ -3971,30 +4137,67 @@ function HeaderActions(props) {
    } else {
      t13 = $[30];
    }
@@ -461,7 +470,7 @@ index da052ad..f422f1a 100644
 +  }) : null;
 +  const publicationStatus = hasPublication && !isBelowDesktop ? /*#__PURE__*/jsx(Badge, {
 +    tone: isPublished ? "positive" : "neutral",
-+    children: isPublished ? "Published" : "Unpublished"
++    children: isPublished ? "Published" : "Draft"
 +  }) : null;
 +  const publicationButton = hasPublication ? /*#__PURE__*/jsx(Button, {
 +    isDisabled: isLoading || pendingPublication !== null,
@@ -478,7 +487,7 @@ index da052ad..f422f1a 100644
    let t16;
    if ($[37] === Symbol.for("react.memo_cache_sentinel")) {
      t16 = () => setDeleteAlertOpen(false);
-@@ -4065,12 +4258,25 @@ function HeaderActions(props) {
+@@ -4065,12 +4268,25 @@ function HeaderActions(props) {
    } else {
      t21 = $[48];
    }
@@ -505,7 +514,50 @@ index da052ad..f422f1a 100644
      });
      $[49] = indicatorElement;
      $[50] = t13;
-@@ -5419,14 +5625,7 @@ function CreateItemInner(props) {
+@@ -5276,6 +5492,42 @@ function CreateItemInner(props) {
+   }
+   const onPaste = t3;
+   const isLoading = createResult.kind === "loading" || createResult.kind === "updated";
++  const publicationProps = props.previewProps.schema.kind === "object" ? props.previewProps.fields.draft : undefined;
++  const publicationDateProps = props.previewProps.schema.kind === "object" ? props.previewProps.fields.publishedOn : undefined;
++  const [pendingPublication, setPendingPublication] = useState(null);
++  const now = new Date();
++  const today = `${now.getFullYear()}-${String(now.getMonth() + 1).padStart(2, "0")}-${String(now.getDate()).padStart(2, "0")}`;
++  const hasPublication = (publicationProps === null || publicationProps === void 0 ? void 0 : publicationProps.schema.kind) === "form";
++  const publicationDate = publicationDateProps === null || publicationDateProps === void 0 ? void 0 : publicationDateProps.value;
++  useEffect(() => {
++    if (pendingPublication === null || !hasPublication) {
++      return;
++    }
++    const expectedDraft = pendingPublication === "draft";
++    const dateIsReady = expectedDraft || typeof publicationDate === "string" && publicationDate <= today;
++    if (publicationProps.value !== expectedDraft || !dateIsReady) {
++      return;
++    }
++    setPendingPublication(null);
++    document.getElementById("item-create-form") === null || document.getElementById("item-create-form") === void 0 || document.getElementById("item-create-form").requestSubmit();
++  }, [hasPublication, pendingPublication, publicationDate, publicationProps, today]);
++  const saveDraft = () => {
++    if (!hasPublication) {
++      return;
++    }
++    publicationProps.onChange(true);
++    setPendingPublication("draft");
++  };
++  const deployPost = () => {
++    if (!hasPublication) {
++      return;
++    }
++    if (publicationDateProps && (typeof publicationDate !== "string" || publicationDate > today)) {
++      publicationDateProps.onChange(today);
++    }
++    publicationProps.onChange(false);
++    setPendingPublication("deploy");
++  };
+   let t4;
+   let t5;
+   if ($[20] !== collectionConfig.label || $[21] !== collectionPath) {
+@@ -5419,30 +5671,27 @@ function CreateItemInner(props) {
    } else {
      t16 = $[44];
    }
@@ -517,11 +569,47 @@ index da052ad..f422f1a 100644
 -  } else {
 -    t17 = $[46];
 -  }
-+  const t17 = "\uD83D\uDE80 Deploy";
-   let t18;
-   if ($[47] !== isLoading || $[48] !== t17) {
-     t18 = /*#__PURE__*/jsx(Button, {
-@@ -6616,6 +6815,7 @@ function SingletonPageInner(props) {
+-  let t18;
+-  if ($[47] !== isLoading || $[48] !== t17) {
+-    t18 = /*#__PURE__*/jsx(Button, {
+-      isDisabled: isLoading,
+-      prominence: "high",
+-      type: "submit",
+-      form: "item-create-form",
+-      marginStart: "auto",
+-      children: t17
+-    });
+-    $[47] = isLoading;
+-    $[48] = t17;
+-    $[49] = t18;
+-  } else {
+-    t18 = $[49];
+-  }
++  const draftButton = hasPublication ? /*#__PURE__*/jsx(Button, {
++    isDisabled: isLoading || pendingPublication !== null,
++    prominence: "low",
++    type: "button",
++    onPress: saveDraft,
++    children: isBelowDesktop ? "Draft" : "Save draft"
++  }) : null;
++  const deployButton = /*#__PURE__*/jsx(Button, {
++    isDisabled: isLoading || pendingPublication !== null,
++    prominence: "high",
++    type: hasPublication ? "button" : "submit",
++    form: "item-create-form",
++    onPress: hasPublication ? deployPost : undefined,
++    children: isBelowDesktop ? "Deploy" : "\uD83D\uDE80 Deploy"
++  });
++  const t18 = /*#__PURE__*/jsxs(Flex, {
++    alignItems: "center",
++    gap: isBelowDesktop ? "small" : "regular",
++    marginStart: "auto",
++    children: [draftButton, deployButton]
++  });
+   let t19;
+   if ($[50] !== t10 || $[51] !== t12 || $[52] !== t16 || $[53] !== t18) {
+     t19 = /*#__PURE__*/jsxs(PageHeader, {
+@@ -6616,6 +6865,7 @@ function SingletonPageInner(props) {
      t7 = $[25];
    }
    const onCreate = t7;
@@ -529,7 +617,7 @@ index da052ad..f422f1a 100644
    let t8;
    if ($[26] !== props.state || $[27] !== formatInfo || $[28] !== singletonConfig.schema) {
      t8 = () => {
-@@ -6787,7 +6987,7 @@ function SingletonPageInner(props) {
+@@ -6787,7 +7037,7 @@ function SingletonPageInner(props) {
      t19 = $[57];
    }
    const t20 = props.updateResult.kind === "loading";
