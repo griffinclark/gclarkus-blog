@@ -1,0 +1,35 @@
+---
+title: 'Coding Agent Environments '
+description: >-
+  How to create a structure that lets Codex / Claude Code succeed on hard
+  problems with zero-shot prompting. 
+publishedOn: 2026-07-27
+tags:
+  - 'Agent Environment '
+  - Codex
+  - Claude Code
+draft: true
+---
+# A Coding Agent What Now?
+
+For the last few months, a large part of my job has been building "coding agent environments". These are systems that get coding agents the right context at the right time to be able to write production-grade code as your team defines it.
+
+**Problem**
+
+Coding agents write code that is a summation of what's in their training data - it's general purpose. Because the code is not tailored to the specific product's architecture, designs, etc. it either:
+
+a/ Is unusable without rewrites
+
+b/ Requires a human to supervise each turn of the coding thread to make sure that the agent is staying on track
+
+**Solution**
+
+A structure (context + skills + search algorithm) that lives on your local machine and gets the coding agent to perform as well as it would if you were supervising it nonstop.
+
+**Result**
+
+Using a coding agent environment, I'm able to run 30-40 Codex threads in parallel and over 90% of zero-shot requests return code that meets my high quality standards.
+
+## How To Build A Coding Agent Environment
+
+To create one of these mythical environments, you'll soon be able to use my tool [vbear](https://vbear-dev-web-nnxwhjwwyq-uc.a.run.app/). In the meantime, do the following:
