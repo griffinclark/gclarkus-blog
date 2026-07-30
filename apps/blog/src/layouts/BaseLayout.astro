@@ -24,8 +24,11 @@ const {
 } = Astro.props;
 const pageTitle = title ? `${title} — ${SITE.title}` : `${SITE.title} — ${SITE.tagline}`;
 const canonical = new URL(Astro.url.pathname, SITE.url);
-const socialImage = new URL(image, SITE.url);
 const usesDefaultSocialImage = image === '/social-card.jpg';
+const socialImageSource = new URL(image, SITE.url);
+const socialImage = usesDefaultSocialImage
+  ? socialImageSource
+  : new URL(`/api/social-image?src=${encodeURIComponent(socialImageSource.href)}`, SITE.url);
 const socialImageAlt = usesDefaultSocialImage
   ? 'Griffin Clark — The systems behind the agents.'
   : pageTitle;
@@ -50,18 +53,17 @@ const rssUrl = new URL('/rss.xml', Astro.site ?? SITE.url);
     <link rel="sitemap" href="/sitemap-index.xml" />
     <link rel="manifest" href="/site.webmanifest?v=g-logo" />
     <meta property="og:type" content={article ? 'article' : 'website'} />
+    <meta property="og:site_name" content={SITE.title} />
+    <meta property="og:locale" content="en_US" />
     <meta property="og:title" content={pageTitle} />
     <meta property="og:description" content={description} />
     <meta property="og:url" content={canonical} />
     <meta property="og:image" content={socialImage} />
+    <meta property="og:image:secure_url" content={socialImage} />
     <meta property="og:image:alt" content={socialImageAlt} />
-    {usesDefaultSocialImage && (
-      <>
-        <meta property="og:image:type" content="image/jpeg" />
-        <meta property="og:image:width" content="1200" />
-        <meta property="og:image:height" content="630" />
-      </>
-    )}
+    <meta property="og:image:type" content="image/jpeg" />
+    <meta property="og:image:width" content="1200" />
+    <meta property="og:image:height" content="630" />
     <meta name="twitter:card" content="summary_large_image" />
     <meta name="twitter:title" content={pageTitle} />
     <meta name="twitter:description" content={description} />

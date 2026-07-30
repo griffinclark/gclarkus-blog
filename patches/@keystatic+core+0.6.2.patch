@@ -1,5 +1,5 @@
 diff --git a/node_modules/@keystatic/core/dist/index-d7e3aa76.js b/node_modules/@keystatic/core/dist/index-d7e3aa76.js
-index e7254c7..9e880bb 100644
+index e7254c7..40d4507 100644
 --- a/node_modules/@keystatic/core/dist/index-d7e3aa76.js
 +++ b/node_modules/@keystatic/core/dist/index-d7e3aa76.js
 @@ -1244,13 +1244,21 @@ function useNavItems() {
@@ -27,6 +27,371 @@ index e7254c7..9e880bb 100644
  }
  function populateItemData(key, options) {
    let {
+@@ -22273,199 +22281,192 @@ function InsertMenu(props) {
+   return t5;
+ }
+-
++
++function RichLinkPreview({
++  href
++}) {
++  const [state, setState] = useState({
++    status: "loading"
++  });
++  useEffect(() => {
++    const controller = new AbortController();
++    setState({
++      status: "loading"
++    });
++    fetch(`/api/link-preview?url=${encodeURIComponent(href)}`, {
++      signal: controller.signal
++    }).then(async response => {
++      const result = await response.json();
++      if (!response.ok) throw new Error(result.error || "Preview unavailable");
++      setState({
++        status: "ready",
++        preview: result
++      });
++    }).catch(error => {
++      if (error.name !== "AbortError") {
++        setState({
++          status: "error"
++        });
++      }
++    });
++    return () => controller.abort();
++  }, [href]);
++  let hostname = href;
++  try {
++    hostname = new URL(href).hostname.replace(/^www\./, "");
++  } catch {}
++  const preview = state.status === "ready" ? state.preview : undefined;
++  const label = (preview === null || preview === void 0 ? void 0 : preview.siteName) || hostname;
++  const title = (preview === null || preview === void 0 ? void 0 : preview.title) || (state.status === "loading" ? "Loading preview…" : "Preview unavailable");
++  return /*#__PURE__*/jsxs("a", {
++    href: href,
++    target: "_blank",
++    rel: "noopener noreferrer",
++    style: {
++      display: "grid",
++      width: 340,
++      maxWidth: "min(340px, calc(100vw - 48px))",
++      gridTemplateColumns: (preview === null || preview === void 0 ? void 0 : preview.image) ? "108px minmax(0, 1fr)" : "minmax(0, 1fr)",
++      overflow: "hidden",
++      border: "1px solid color-mix(in srgb, currentColor 16%, transparent)",
++      borderRadius: 8,
++      background: "color-mix(in srgb, currentColor 4%, transparent)",
++      color: "inherit",
++      textDecoration: "none"
++    },
++    "aria-label": `Open ${title}`,
++    children: [(preview === null || preview === void 0 ? void 0 : preview.image) && /*#__PURE__*/jsx("img", {
++      src: preview.image,
++      alt: "",
++      style: {
++        width: 108,
++        height: "100%",
++        minHeight: 92,
++        objectFit: "cover",
++        background: "color-mix(in srgb, currentColor 8%, transparent)"
++      }
++    }), /*#__PURE__*/jsxs("span", {
++      style: {
++        display: "grid",
++        minWidth: 0,
++        alignContent: "center",
++        gap: 5,
++        padding: "12px 14px"
++      },
++      children: [/*#__PURE__*/jsxs("span", {
++        style: {
++          display: "flex",
++          minWidth: 0,
++          alignItems: "center",
++          gap: 6,
++          color: "color-mix(in srgb, currentColor 64%, transparent)",
++          fontSize: 11,
++          lineHeight: 1.2
++        },
++        children: [(preview === null || preview === void 0 ? void 0 : preview.favicon) && /*#__PURE__*/jsx("img", {
++          src: preview.favicon,
++          alt: "",
++          style: {
++            width: 14,
++            height: 14,
++            objectFit: "contain"
++          }
++        }), /*#__PURE__*/jsx("span", {
++          style: {
++            overflow: "hidden",
++            textOverflow: "ellipsis",
++            whiteSpace: "nowrap"
++          },
++          children: label
++        })]
++      }), /*#__PURE__*/jsx("strong", {
++        style: {
++          display: "-webkit-box",
++          overflow: "hidden",
++          fontSize: 13,
++          lineHeight: 1.35,
++          WebkitBoxOrient: "vertical",
++          WebkitLineClamp: 2
++        },
++        children: title
++      }), (preview === null || preview === void 0 ? void 0 : preview.description) && /*#__PURE__*/jsx("span", {
++        style: {
++          overflow: "hidden",
++          color: "color-mix(in srgb, currentColor 66%, transparent)",
++          fontSize: 11,
++          lineHeight: 1.35,
++          textOverflow: "ellipsis",
++          whiteSpace: "nowrap"
++        },
++        children: preview.description
++      })]
++    })]
++  });
++}
+ function LinkToolbar(props) {
+-  const $ = c(33);
+   const [dialogOpen, setDialogOpen] = useState(false);
+   const stringFormatter = useLocalizedStringFormatter(strings);
+-  let t0;
+-  if ($[0] === Symbol.for("react.memo_cache_sentinel")) {
+-    t0 = () => setDialogOpen(true);
+-    $[0] = t0;
+-  } else {
+-    t0 = $[0];
+-  }
+-  let t1;
+-  if ($[1] === Symbol.for("react.memo_cache_sentinel")) {
+-    t1 = /*#__PURE__*/jsx(ActionButton, {
++  const edit = /*#__PURE__*/jsxs(TooltipTrigger, {
++    children: [/*#__PURE__*/jsx(ActionButton, {
+       prominence: "low",
+-      onPress: t0,
++      onPress: () => setDialogOpen(true),
+       children: /*#__PURE__*/jsx(Icon, {
+         src: editIcon
+       })
+-    });
+-    $[1] = t1;
+-  } else {
+-    t1 = $[1];
+-  }
+-  let t2;
+-  if ($[2] !== stringFormatter) {
+-    t2 = stringFormatter.format("edit");
+-    $[2] = stringFormatter;
+-    $[3] = t2;
+-  } else {
+-    t2 = $[3];
+-  }
+-  let t3;
+-  if ($[4] !== t2) {
+-    t3 = /*#__PURE__*/jsxs(TooltipTrigger, {
+-      children: [t1, /*#__PURE__*/jsx(Tooltip, {
+-        children: t2
+-      })]
+-    });
+-    $[4] = t2;
+-    $[5] = t3;
+-  } else {
+-    t3 = $[5];
+-  }
+-  let t4;
+-  if ($[6] !== props.href) {
+-    t4 = () => {
+-      window.open(props.href, "_blank", "noopener,noreferrer");
+-    };
+-    $[6] = props.href;
+-    $[7] = t4;
+-  } else {
+-    t4 = $[7];
+-  }
+-  let t5;
+-  if ($[8] === Symbol.for("react.memo_cache_sentinel")) {
+-    t5 = /*#__PURE__*/jsx(Icon, {
+-      src: externalLinkIcon
+-    });
+-    $[8] = t5;
+-  } else {
+-    t5 = $[8];
+-  }
+-  let t6;
+-  if ($[9] !== t4) {
+-    t6 = /*#__PURE__*/jsx(ActionButton, {
++    }), /*#__PURE__*/jsx(Tooltip, {
++      children: stringFormatter.format("edit")
++    })]
++  });
++  const open = /*#__PURE__*/jsxs(TooltipTrigger, {
++    children: [/*#__PURE__*/jsx(ActionButton, {
+       prominence: "low",
+-      onPress: t4,
+-      children: t5
+-    });
+-    $[9] = t4;
+-    $[10] = t6;
+-  } else {
+-    t6 = $[10];
+-  }
+-  let t7;
+-  if ($[11] !== props.href) {
+-    t7 = /*#__PURE__*/jsx(Tooltip, {
++      onPress: () => {
++      window.open(props.href, "_blank", "noopener,noreferrer");
++      },
++      children: /*#__PURE__*/jsx(Icon, {
++        src: externalLinkIcon
++      })
++    }), /*#__PURE__*/jsx(Tooltip, {
+       children: /*#__PURE__*/jsx(Text, {
+         truncate: 3,
+         children: props.href
+       })
+-    });
+-    $[11] = props.href;
+-    $[12] = t7;
+-  } else {
+-    t7 = $[12];
+-  }
+-  let t8;
+-  if ($[13] !== t6 || $[14] !== t7) {
+-    t8 = /*#__PURE__*/jsxs(TooltipTrigger, {
+-      children: [t6, t7]
+-    });
+-    $[13] = t6;
+-    $[14] = t7;
+-    $[15] = t8;
+-  } else {
+-    t8 = $[15];
+-  }
+-  let t9;
+-  if ($[16] === Symbol.for("react.memo_cache_sentinel")) {
+-    t9 = /*#__PURE__*/jsx(Icon, {
+-      src: unlinkIcon
+-    });
+-    $[16] = t9;
+-  } else {
+-    t9 = $[16];
+-  }
+-  let t10;
+-  if ($[17] !== props.onUnlink) {
+-    t10 = /*#__PURE__*/jsx(ActionButton, {
++    })]
++  });
++  const unlink = /*#__PURE__*/jsxs(TooltipTrigger, {
++    children: [/*#__PURE__*/jsx(ActionButton, {
+       prominence: "low",
+       onPress: props.onUnlink,
+-      children: t9
+-    });
+-    $[17] = props.onUnlink;
+-    $[18] = t10;
+-  } else {
+-    t10 = $[18];
+-  }
+-  let t11;
+-  if ($[19] === Symbol.for("react.memo_cache_sentinel")) {
+-    t11 = /*#__PURE__*/jsx(Tooltip, {
++      children: /*#__PURE__*/jsx(Icon, {
++        src: unlinkIcon
++      })
++    }), /*#__PURE__*/jsx(Tooltip, {
+       children: "Unlink"
+-    });
+-    $[19] = t11;
+-  } else {
+-    t11 = $[19];
+-  }
+-  let t12;
+-  if ($[20] !== t10) {
+-    t12 = /*#__PURE__*/jsxs(TooltipTrigger, {
+-      children: [t10, t11]
+-    });
+-    $[20] = t10;
+-    $[21] = t12;
+-  } else {
+-    t12 = $[21];
+-  }
+-  let t13;
+-  if ($[22] === Symbol.for("react.memo_cache_sentinel")) {
+-    t13 = () => {
+-      setDialogOpen(false);
+-    };
+-    $[22] = t13;
+-  } else {
+-    t13 = $[22];
+-  }
+-  let t14;
+-  if ($[23] !== dialogOpen || $[24] !== props) {
+-    t14 = dialogOpen && /*#__PURE__*/jsx(LinkDialog, {
++    })]
++  });
++  const dialog = /*#__PURE__*/jsx(DialogContainer, {
++    onDismiss: () => setDialogOpen(false),
++    children: dialogOpen && /*#__PURE__*/jsx(LinkDialog, {
+       text: props.text,
+       href: props.href,
+-      onSubmit: t15 => {
++      onSubmit: value => {
+         const {
+           href
+-        } = t15;
++        } = value;
+         props.onHrefChange(href);
+       }
+-    });
+-    $[23] = dialogOpen;
+-    $[24] = props;
+-    $[25] = t14;
+-  } else {
+-    t14 = $[25];
+-  }
+-  let t15;
+-  if ($[26] !== t14) {
+-    t15 = /*#__PURE__*/jsx(DialogContainer, {
+-      onDismiss: t13,
+-      children: t14
+-    });
+-    $[26] = t14;
+-    $[27] = t15;
+-  } else {
+-    t15 = $[27];
+-  }
+-  let t16;
+-  if ($[28] !== t3 || $[29] !== t8 || $[30] !== t12 || $[31] !== t15) {
+-    t16 = /*#__PURE__*/jsxs(Flex, {
++    })
++  });
++  return /*#__PURE__*/jsxs(Flex, {
++    direction: "column",
++    gap: "small",
++    padding: "regular",
++    children: [/*#__PURE__*/jsx(RichLinkPreview, {
++      href: props.href
++    }), /*#__PURE__*/jsxs(Flex, {
+       gap: "small",
+-      padding: "regular",
+-      children: [t3, t8, t12, t15]
+-    });
+-    $[28] = t3;
+-    $[29] = t8;
+-    $[30] = t12;
+-    $[31] = t15;
+-    $[32] = t16;
+-  } else {
+-    t16 = $[32];
+-  }
+-  return t16;
++      children: [edit, open, unlink]
++    }), dialog]
++  });
+ }
+ function LinkDialog(t0) {
+   const $ = c(40);
 diff --git a/node_modules/@keystatic/core/dist/keystatic-core-ui.js b/node_modules/@keystatic/core/dist/keystatic-core-ui.js
 index da052ad..d19168b 100644
 --- a/node_modules/@keystatic/core/dist/keystatic-core-ui.js
