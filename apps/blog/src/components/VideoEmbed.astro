@@ -1,81 +1,73 @@
 ---
+import { getVideoPoster, resolveVideo, videoProviderLabel } from '@lib/video';
+
 interface Props {
   url: string;
   title?: string;
   caption?: string;
+  poster?: string;
+  hero?: boolean;
 }
 
-const { url: source, title = 'Embedded video', caption } = Astro.props;
-
-function resolveVideo(source: string) {
-  try {
-    const url = new URL(source);
-    if (url.protocol !== 'https:' && url.protocol !== 'http:') {
-      return { embedUrl: null, sourceUrl: null };
-    }
-
-    const hostname = url.hostname.replace(/^www\./, '');
-    let videoId = '';
-
-    if (hostname === 'youtu.be') {
-      videoId = url.pathname.split('/').filter(Boolean)[0] || '';
-    } else if (hostname === 'youtube.com' || hostname.endsWith('.youtube.com')) {
-      videoId =
-        url.searchParams.get('v') ||
-        url.pathname.match(/^\/(?:embed|shorts)\/([^/?#]+)/)?.[1] ||
-        '';
-    }
-
-    if (/^[A-Za-z0-9_-]{6,}$/.test(videoId)) {
-      return {
-        embedUrl: `https://www.youtube-nocookie.com/embed/${videoId}`,
-        sourceUrl: url.href,
-      };
-    }
-
-    if (hostname === 'vimeo.com' || hostname.endsWith('.vimeo.com')) {
-      const vimeoId = url.pathname.match(/\/(?:video\/)?(\d+)/)?.[1] || '';
-      if (/^\d+$/.test(vimeoId)) {
-        return {
-          embedUrl: `https://player.vimeo.com/video/${vimeoId}`,
-          sourceUrl: url.href,
-        };
-      }
-    }
-
-    return { embedUrl: null, sourceUrl: url.href };
-  } catch {
-    return { embedUrl: null, sourceUrl: null };
-  }
-}
-
-const { embedUrl, sourceUrl } = resolveVideo(source);
-const videoProvider = embedUrl?.includes('youtube') ? 'youtube' : embedUrl?.includes('vimeo') ? 'vimeo' : 'other';
+const {
+  url: source,
+  title = 'Embedded video',
+  caption,
+  poster,
+  hero = false,
+} = Astro.props;
+const video = resolveVideo(source);
+const posterUrl = poster ?? (video.embedUrl ? await getVideoPoster(source) : undefined);
+const providerLabel = videoProviderLabel(video.provider);
 ---
 
 <figure
-  class="video-embed"
+  class:list={['video-embed', { 'video-embed--hero': hero }]}
   data-analytics-video
-  data-video-provider={videoProvider}
+  data-video-provider={video.provider}
   data-video-title={title}
 >
   {
-    embedUrl ? (
+    video.embedUrl ? (
       <div class="video-embed__frame">
-        <iframe
-          allow="accelerometer; autoplay; clipboard-write; encrypted-media; gyroscope; picture-in-picture; web-share"
-          allowfullscreen
-          loading="lazy"
-          referrerpolicy="strict-origin-when-cross-origin"
-          src={embedUrl}
-          title={title}
-        />
+        {posterUrl && video.sourceUrl ? (
+          <a
+            class="video-embed__poster"
+            href={video.sourceUrl}
+            target="_blank"
+            rel="noreferrer"
+            data-video-play
+            data-embed-url={video.embedUrl}
+            aria-label={`Play ${title}`}
+          >
+            <img
+              src={posterUrl}
+              alt=""
+              loading={hero ? 'eager' : 'lazy'}
+              fetchpriority={hero ? 'high' : 'auto'}
+              decoding="async"
+            />
+            <span class="video-embed__play" aria-hidden="true">
+              <span>▶</span>
+            </span>
+            <span class="video-embed__provider">Play on {providerLabel}</span>
+          </a>
+        ) : (
+          <iframe
+            allow="accelerometer; autoplay; clipboard-write; encrypted-media; gyroscope; picture-in-picture; web-share"
+            allowfullscreen
+            loading="lazy"
+            referrerpolicy="strict-origin-when-cross-origin"
+            src={video.embedUrl}
+            title={title}
+          />
+        )}
       </div>
     ) : (
       <div class="video-embed__fallback">
         <strong>{title}</strong>
-        {sourceUrl ? (
-          <a href={sourceUrl} rel="noreferrer" target="_blank">Watch the video ↗</a>
+        {video.sourceUrl ? (
+          <a href={video.sourceUrl} rel="noreferrer" target="_blank">Watch the video ↗</a>
         ) : (
           <span>This video link is not valid.</span>
         )}
@@ -85,51 +77,26 @@ const videoProvider = embedUrl?.includes('youtube') ? 'youtube' : embedUrl?.incl
   {caption && <figcaption>{caption}</figcaption>}
 </figure>
 
-<style>
-  .video-embed {
-    margin: 2.4em 0;
-  }
+<script>
+  document.addEventListener('click', (event) => {
+    const target = event.target;
+    if (!(target instanceof Element)) return;
+    const play = target.closest<HTMLAnchorElement>('[data-video-play]');
+    if (!play) return;
 
-  .video-embed__frame {
-    overflow: hidden;
-    aspect-ratio: 16 / 9;
-    border: 1px solid var(--ink);
-    border-bottom: 7px solid var(--signal);
-    border-radius: 0;
-    background: var(--code);
-  }
+    const embedUrl = play.dataset.embedUrl;
+    if (!embedUrl) return;
+    event.preventDefault();
 
-  .video-embed iframe {
-    display: block;
-    width: 100%;
-    height: 100%;
-    border: 0;
-  }
-
-  .video-embed__fallback {
-    display: grid;
-    gap: 8px;
-    padding: 24px;
-    border: 1px solid var(--ink);
-    border-bottom: 7px solid var(--signal);
-    border-radius: 0;
-    background: var(--code);
-    color: var(--code-ink);
-    font-family: var(--mono);
-  }
-
-  .video-embed__fallback :where(a, span) {
-    font-size: 0.78rem;
-  }
-
-  .video-embed__fallback a {
-    color: var(--signal);
-  }
-
-  .video-embed figcaption {
-    margin-top: 11px;
-    color: var(--ink-soft);
-    font: 0.65rem/1.55 var(--mono);
-    letter-spacing: 0.035em;
-  }
-</style>
+    const iframe = document.createElement('iframe');
+    const autoplayUrl = new URL(embedUrl);
+    autoplayUrl.searchParams.set('autoplay', '1');
+    iframe.src = autoplayUrl.href;
+    iframe.title = play.getAttribute('aria-label')?.replace(/^Play /, '') || 'Embedded video';
+    iframe.allow =
+      'accelerometer; autoplay; clipboard-write; encrypted-media; gyroscope; picture-in-picture; web-share';
+    iframe.allowFullscreen = true;
+    iframe.referrerPolicy = 'strict-origin-when-cross-origin';
+    play.replaceWith(iframe);
+  });
+</script>

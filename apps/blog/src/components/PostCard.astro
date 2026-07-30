@@ -23,7 +23,7 @@ const indexLabel = String(index + 1).padStart(2, '0');
     <div class="post-card__meta">
       <time datetime={post.data.publishedOn.toISOString()}>{date}</time>
       <span aria-hidden="true">/</span>
-      <span>{getReadingTime(post.body)} min read</span>
+      <span>{post.data.video ? 'Video note' : `${getReadingTime(post.body)} min read`}</span>
     </div>
     <h2><a href={getPostHref(post)}>{post.data.title}</a></h2>
     <p>{post.data.description}</p>

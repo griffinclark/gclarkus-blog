@@ -3,6 +3,7 @@ import { createHash } from 'node:crypto';
 import { FieldValue, Firestore } from '@google-cloud/firestore';
 import matter from 'gray-matter';
 import { normalizeChecklistDefinition } from './checklist-markup.ts';
+import { getVideoPoster, resolveVideo } from './video.ts';
 
 // GitHub remains the durable source; these collections are the immediate reader overlay.
 const POSTS_COLLECTION = 'live_blog_posts';
@@ -44,6 +45,7 @@ type ParsedPost = {
   publishedOn: string;
   tags: string[];
   draft: boolean;
+  video?: string;
   cover?: string;
   body: string;
   html: string;
@@ -75,54 +77,6 @@ function imageContentType(path: string) {
 function liveImageUrl(path: string, commit: string) {
   const encodedPath = path.split('/').map(encodeURIComponent).join('/');
   return `/api/content-images${encodedPath}?v=${encodeURIComponent(commit)}`;
-}
-
-function resolveVideo(source: unknown) {
-  if (typeof source !== 'string') {
-    return { embedUrl: null, sourceUrl: null, provider: 'other' };
-  }
-
-  try {
-    const url = new URL(source);
-    if (url.protocol !== 'https:' && url.protocol !== 'http:') {
-      return { embedUrl: null, sourceUrl: null, provider: 'other' };
-    }
-
-    const hostname = url.hostname.replace(/^www\./, '');
-    let videoId = '';
-
-    if (hostname === 'youtu.be') {
-      videoId = url.pathname.split('/').filter(Boolean)[0] || '';
-    } else if (hostname === 'youtube.com' || hostname.endsWith('.youtube.com')) {
-      videoId =
-        url.searchParams.get('v') ||
-        url.pathname.match(/^\/(?:embed|shorts)\/([^/?#]+)/)?.[1] ||
-        '';
-    }
-
-    if (/^[A-Za-z0-9_-]{6,}$/.test(videoId)) {
-      return {
-        embedUrl: `https://www.youtube-nocookie.com/embed/${videoId}`,
-        sourceUrl: url.href,
-        provider: 'youtube',
-      };
-    }
-
-    if (hostname === 'vimeo.com' || hostname.endsWith('.vimeo.com')) {
-      const vimeoId = url.pathname.match(/\/(?:video\/)?(\d+)/)?.[1] || '';
-      if (/^\d+$/.test(vimeoId)) {
-        return {
-          embedUrl: `https://player.vimeo.com/video/${vimeoId}`,
-          sourceUrl: url.href,
-          provider: 'vimeo',
-        };
-      }
-    }
-
-    return { embedUrl: null, sourceUrl: url.href, provider: 'other' };
-  } catch {
-    return { embedUrl: null, sourceUrl: null, provider: 'other' };
-  }
 }
 
 function renderVideo(node: Node, config: Config) {
@@ -257,6 +211,10 @@ function parsePost(source: Buffer): ParsedPost {
     typeof parsed.data.cover === 'string' && parsed.data.cover.startsWith('/images/posts/')
       ? parsed.data.cover
       : undefined;
+  const video =
+    typeof parsed.data.video === 'string' && resolveVideo(parsed.data.video).embedUrl
+      ? parsed.data.video
+      : undefined;
 
   if (!title || !description) {
     throw new LiveContentInputError('The post needs a title and summary.');
@@ -268,6 +226,7 @@ function parsePost(source: Buffer): ParsedPost {
     publishedOn: normalizePublishedOn(parsed.data.publishedOn),
     tags,
     draft: parsed.data.draft !== false,
+    video,
     cover,
     body: parsed.content,
     html: renderLivePostBody(parsed.content),
@@ -437,9 +396,12 @@ export async function syncLiveContent(input: unknown) {
 
   const post = parsePost(postAddition.bytes);
   const storedImages = await resolveStoredImages(postImagePaths(post));
-  const cover = post.cover
+  const fallbackCover = post.cover
     ? storedImages.get(post.cover) || post.cover
     : undefined;
+  const cover = post.video
+    ? (await getVideoPoster(post.video)) || fallbackCover
+    : fallbackCover;
 
   await getFirestore().collection(POSTS_COLLECTION).doc(postAddition.slug).set({
     id: postAddition.slug,
@@ -448,6 +410,7 @@ export async function syncLiveContent(input: unknown) {
     publishedOn: post.publishedOn,
     tags: post.tags,
     draft: post.draft,
+    video: post.video || null,
     cover: cover || null,
     body: post.body,
     html: rewriteStoredImages(post.html, storedImages),

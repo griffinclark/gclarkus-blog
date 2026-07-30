@@ -1,5 +1,6 @@
 import { getCollection, type CollectionEntry } from 'astro:content';
 import { Firestore } from '@google-cloud/firestore';
+import { getVideoPoster } from './video';
 
 export type StaticPost = CollectionEntry<'posts'>;
 
@@ -9,6 +10,7 @@ type PostData = {
   publishedOn: Date;
   tags: string[];
   draft: boolean;
+  video?: string;
   cover?: string;
 };
 
@@ -82,6 +84,7 @@ function parseLivePost(id: string, value: Record<string, unknown>): LivePost | n
         ? value.tags.filter((tag): tag is string => typeof tag === 'string')
         : [],
       draft: value.draft !== false,
+      video: typeof value.video === 'string' ? value.video : undefined,
       cover: typeof value.cover === 'string' ? value.cover : undefined,
     },
     body: value.body,
@@ -146,6 +149,15 @@ export function isLivePost(post: Post): post is LivePost {
 
 export function getPostHref(post: Post) {
   return `/posts/${post.id}/`;
+}
+
+export async function getPostCover(post: Post) {
+  if (post.data.video) {
+    if (post.data.cover?.startsWith('https://')) return post.data.cover;
+    const videoPoster = await getVideoPoster(post.data.video);
+    if (videoPoster) return videoPoster;
+  }
+  return post.data.cover;
 }
 
 export function getReadingTime(body: string | undefined) {

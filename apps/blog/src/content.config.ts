@@ -13,6 +13,7 @@ const posts = defineCollection({
     publishedOn: z.coerce.date(),
     tags: z.array(z.string()).default([]),
     draft: z.boolean().default(false),
+    video: z.url().optional(),
     cover: z.string().optional(),
   }),
 });

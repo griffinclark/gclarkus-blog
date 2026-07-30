@@ -1,6 +1,7 @@
 ---
 import type { Post } from '@lib/posts';
 import {
+  getPostCover,
   getPostHref,
   getReadingTime,
   slugifyTag,
@@ -12,7 +13,7 @@ interface Props {
 
 const { post } = Astro.props;
 const href = getPostHref(post);
-const cover = post.data.cover ?? '/social-card.jpg';
+const cover = (await getPostCover(post)) ?? '/social-card.jpg';
 const date = post.data.publishedOn.toLocaleDateString('en-US', {
   month: 'long',
   day: 'numeric',
@@ -33,7 +34,7 @@ const date = post.data.publishedOn.toLocaleDateString('en-US', {
     />
     <span class="featured-post__pin" aria-hidden="true">
       <span>01</span>
-      Pinned
+      {post.data.video ? 'Video' : 'Pinned'}
     </span>
   </a>
 
@@ -41,7 +42,7 @@ const date = post.data.publishedOn.toLocaleDateString('en-US', {
     <div class="featured-post__meta">
       <time datetime={post.data.publishedOn.toISOString()}>{date}</time>
       <span aria-hidden="true">/</span>
-      <span>{getReadingTime(post.body)} min read</span>
+      <span>{post.data.video ? 'Video note' : `${getReadingTime(post.body)} min read`}</span>
     </div>
     <h2><a href={href}>{post.data.title}</a></h2>
     <p>{post.data.description}</p>
@@ -53,7 +54,7 @@ const date = post.data.publishedOn.toLocaleDateString('en-US', {
       </ul>
     )}
     <a class="featured-post__read" href={href}>
-      Read the latest
+      {post.data.video ? 'Watch the latest' : 'Read the latest'}
       <span aria-hidden="true">↗</span>
     </a>
   </div>

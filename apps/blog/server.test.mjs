@@ -7,6 +7,24 @@ import {
   renderChecklistBoardHtml,
 } from './src/lib/checklist-markup.ts';
 import { renderLivePostBody } from './src/lib/live-content.ts';
+import { resolveVideo } from './src/lib/video.ts';
+
+test('resolves Loom share links for post-level and inline embeds', () => {
+  const loomUrl = 'https://www.loom.com/share/744828b3de034b2baaab2b3cef4be8ac';
+  const video = resolveVideo(loomUrl);
+
+  assert.deepEqual(video, {
+    embedUrl: 'https://www.loom.com/embed/744828b3de034b2baaab2b3cef4be8ac',
+    sourceUrl: loomUrl,
+    provider: 'loom',
+  });
+
+  const liveHtml = renderLivePostBody(
+    `{% video url="${loomUrl}" title="Introducing vbear" /%}`,
+  );
+  assert.match(liveHtml, /https:\/\/www\.loom\.com\/embed\/744828b3de034b2baaab2b3cef4be8ac/);
+  assert.match(liveHtml, /data-video-provider="loom"/);
+});
 
 test('renders a checklist block inside repository and instantly published posts', () => {
   const source =

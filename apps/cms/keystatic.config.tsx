@@ -20,6 +20,13 @@ function getVideoEmbedUrl(source: string | null) {
     const hostname = url.hostname.replace(/^www\./, '');
     let videoId = '';
 
+    if (hostname === 'loom.com' || hostname.endsWith('.loom.com')) {
+      videoId = url.pathname.match(/^\/(?:share|embed)\/([A-Za-z0-9_-]+)/)?.[1] || '';
+      if (/^[A-Za-z0-9_-]{16,}$/.test(videoId)) {
+        return `https://www.loom.com/embed/${videoId}`;
+      }
+    }
+
     if (hostname === 'youtu.be') {
       videoId = url.pathname.split('/').filter(Boolean)[0] || '';
     } else if (hostname === 'youtube.com' || hostname.endsWith('.youtube.com')) {
@@ -76,7 +83,7 @@ function VideoPreview({
         <div style={{ padding: 24 }}>
           <strong>{value.title || 'Video'}</strong>
           <p style={{ margin: '8px 0 0', opacity: 0.7 }}>
-            Paste a YouTube or Vimeo link to preview it here.
+            Paste a Loom, YouTube, or Vimeo link to preview it here.
           </p>
         </div>
       )}
@@ -88,6 +95,88 @@ function VideoPreview({
     </figure>
   );
 }
+
+function PostVideoPreview({ url }: { url: string | null }) {
+  if (!url) {
+    return (
+      <p
+        style={{
+          margin: '10px 0 0',
+          color: 'color-mix(in srgb, currentColor 68%, transparent)',
+          fontSize: 12,
+          lineHeight: 1.5,
+        }}
+      >
+        Add a public Loom, YouTube, or Vimeo link to turn this into a video-first post.
+      </p>
+    );
+  }
+
+  const embedUrl = getVideoEmbedUrl(url);
+  return (
+    <section
+      style={{
+        marginTop: 12,
+        overflow: 'hidden',
+        border: '1px solid color-mix(in srgb, currentColor 18%, transparent)',
+        borderRadius: 8,
+        background: '#101211',
+        color: '#f2f1ee',
+      }}
+    >
+      {embedUrl ? (
+        <>
+          <iframe
+            allow="accelerometer; autoplay; clipboard-write; encrypted-media; gyroscope; picture-in-picture; web-share"
+            allowFullScreen
+            loading="lazy"
+            src={embedUrl}
+            style={{ display: 'block', width: '100%', aspectRatio: '16 / 9', border: 0 }}
+            title="Post video preview"
+          />
+          <div style={{ padding: '11px 13px', borderTop: '4px solid #ed4d0b' }}>
+            <strong
+              style={{
+                display: 'block',
+                fontSize: 11,
+                letterSpacing: '0.08em',
+                textTransform: 'uppercase',
+              }}
+            >
+              Video-first post
+            </strong>
+            <span style={{ display: 'block', marginTop: 5, fontSize: 11, lineHeight: 1.45, opacity: 0.7 }}>
+              This video leads the page and its poster frame becomes the cover automatically.
+            </span>
+          </div>
+        </>
+      ) : (
+        <p style={{ margin: 0, padding: 14, fontSize: 12, lineHeight: 1.5 }}>
+          This link can’t be embedded. Use a public Loom, YouTube, or Vimeo URL.
+        </p>
+      )}
+    </section>
+  );
+}
+
+const postVideoUrlField = (() => {
+  const field = fields.url({
+    label: 'Video link',
+    description: 'Optional. Makes the video the lead story and uses its frame as the cover.',
+  });
+
+  return {
+    ...field,
+    Input(props: Parameters<typeof field.Input>[0]) {
+      return (
+        <>
+          <field.Input {...props} />
+          <PostVideoPreview url={props.value} />
+        </>
+      );
+    },
+  };
+})();
 
 function ChecklistPreview({
   value,
@@ -304,9 +393,11 @@ export default config({
           itemLabel: (props) => props.value || 'New topic',
         }),
         draft: publicationStatusField,
+        video: postVideoUrlField,
         cover: fields.image({
-          label: 'Cover',
-          description: 'Optional. A wide landscape image works best.',
+          label: 'Fallback cover',
+          description:
+            'Optional. Used for text posts, or if a video service cannot provide a poster frame.',
           directory: 'public/images/posts',
           publicPath: '/images/posts/',
         }),
@@ -350,11 +441,11 @@ export default config({
             }),
             video: block({
               label: 'Video',
-              description: 'Embed a YouTube or Vimeo video.',
+              description: 'Embed a Loom, YouTube, or Vimeo video.',
               schema: {
                 url: fields.url({
                   label: 'Video link',
-                  description: 'Paste a YouTube or Vimeo URL.',
+                  description: 'Paste a Loom, YouTube, or Vimeo URL.',
                   validation: { isRequired: true },
                 }),
                 title: fields.text({
