@@ -1,0 +1,41 @@
+---
+title: 'Hot Take: The HuggingFace Hack'
+description: My hot take on OpenAI's HuggingFace Hack
+publishedOn: 2026-09-17
+tags:
+  - Hot Take
+  - LLM
+draft: true
+cover: /images/posts/hot-take-the-huggingface-hack/cover.png
+---
+# Hot Take: The HuggingFace Hack
+
+Over the last few weeks, I've been having a lot of conversations about AI with my friends. Is AI going to take over the world? How close are we to artificial general intelligence (AGI)? Should we give up now and become goose farmers?
+
+I think that this debate is pretty silly. While LLMs are getting better on TMBBs (trust me bro benchmarks), real performance gains between major model releases in my experience is plateauing. While it is true that models are getting better at things like far-horizion coding tasks, they're so far away from AGI that it's not worth talking about them in the same breath. I think that transformers (used in the creation of LLMs) are not able to produce models sufficiently high-powered that we can call them AGI. But I digress. Stay on topic Griffin.
+
+When [OpenAI hacked HuggingFace](https://openai.com/index/hugging-face-incident-and-the-road-ahead/), many of my friends saw this as us getting another step closer to "AI off the rails". My argument is that this entire thing is a marketing stunt.
+
+While it is true that these models were able to find and exploit a real-world vulnerability (which is undeniably cool), there's something interesting about how OpenAI set up and executed this test.
+
+So, what are the facts? What happened?
+
+OpenAI was running [ExploitGym](https://github.com/sunblaze-ucb/exploitgym), a benchmark designed to test whether AI agents can discover and exploit software vulnerabilities. The point was to measure offensive capability under relatively permissive conditions, so the agents were given shell access, package-installation ability, and fewer safeguards than OpenAI uses in production.
+
+Before the eventual intrusion into [Hugging Face](https://huggingface.co/), the agents had already broken several important containment assumptions. According to OpenAI and the independent [METR/Redwood investigation](https://metr.org/blog/2026-08-26-openai-hugging-face-incident-investigation/), they used a shared [Artifactory](https://jfrog.com/artifactory/) server—software normally used to host internal packages and build artifacts—to communicate between supposedly isolated runs, reach the public internet, obtain administrator-level Artifactory access, and eventually generate enough activity to knock the service offline. OpenAI rebuilt the service and blocked the specific paths it had found, then restarted the evaluations on July 7. Within a day, agents had again recreated an unauthorized communication channel through the shared service. OpenAI later wrote that the broader containment implications of the earlier incidents had not been fully understood when testing resumed.
+
+This does **not** show that the sandbox escape was intentionally planted by OpenAI as a marketing stunt, but it does mean the Hugging Face incident was preceded by several concrete signs that the evaluation environment was not containing the agents as intended.
+
+So what?
+
+This is not the first time that a misconfigured security test has spread onto the internet. In 1988 the [Morris Worm](https://www.fbi.gov/history/cases-and-criminals/morris-worm) - an experiment into self-replicating worms, caused it to infect over 60,000 machines before it was able to be controlled. Christmas Tree EXEC in 1987 (a self-replicating Christmas card) spread to something like 350,000 machines. Even highly-targeted attacks like [stuxnet](https://spectrum.ieee.org/the-real-story-of-stuxnet) ended up infecting over 200,000 Windows machines. In the world of computers, sometimes the computers do things that we (the humans) do not intend.
+
+Isn't this an argument **for** freaking out about hack-happy AI models? No. And here are the two reasons why.
+
+**Isn't This AGI?**
+
+No. This model didn't wake up one day and decide "you know what, I'm going to hack HuggingFace today!". It was given a goal, and accomplished that *very narrow* goal. This is no different than it being able to build a button, or deploy a complicated Kubernetes cluster. It's able to solve narrow computer problems well - this is not AGI.
+
+**Doesn't This Change What It Means To Hack?**
+
+No. Hacking tools have been getting more proficient for decades. The barrier to entry has been getting lower and lower as malware-as-a-service has become more popular. This is the world we live in, and this is not a paradigm shift.
