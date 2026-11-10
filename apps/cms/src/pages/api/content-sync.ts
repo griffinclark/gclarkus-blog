@@ -1,6 +1,6 @@
 import type { APIRoute } from 'astro';
 import { GoogleAuth } from 'google-auth-library';
-import { hasCMSAnalyticsAccess } from '../../lib/cms-auth';
+import { getCMSAccessToken, hasCMSAnalyticsAccess } from '../../lib/cms-auth';
 
 export const prerender = false;
 
@@ -13,6 +13,8 @@ const liveContentAudience =
   import.meta.env.LIVE_CONTENT_AUDIENCE ||
   process.env.LIVE_CONTENT_AUDIENCE ||
   'https://gclarkus-blog-isqd3s5d7q-uw.a.run.app';
+const productionRef =
+  'https://api.github.com/repos/griffinclark/gclarkus-blog/git/ref/heads/main';
 
 function json(status: number, body: unknown) {
   return new Response(JSON.stringify(body), {
@@ -41,6 +43,33 @@ export const POST: APIRoute = async ({ request, url }) => {
     const body = await request.text();
     if (!body || body.length > 24 * 1024 * 1024) {
       return json(400, { error: 'The instant publishing payload is invalid.' });
+    }
+
+    let commit: unknown;
+    try {
+      commit = JSON.parse(body)?.commit;
+    } catch {
+      return json(400, { error: 'The instant publishing payload is invalid.' });
+    }
+    if (typeof commit !== 'string' || !/^[a-f0-9]{40}$/.test(commit)) {
+      return json(400, { error: 'The instant publishing commit is invalid.' });
+    }
+
+    const refResponse = await fetch(productionRef, {
+      headers: {
+        Accept: 'application/vnd.github+json',
+        Authorization: `Bearer ${getCMSAccessToken(request)}`,
+        'User-Agent': 'gclarkus-cms-publishing',
+        'X-GitHub-Api-Version': '2022-11-28',
+      },
+      signal: AbortSignal.timeout(5_000),
+    });
+    if (!refResponse.ok) {
+      throw new Error(`Unable to verify the GitHub production branch (${refResponse.status}).`);
+    }
+    const ref = (await refResponse.json()) as { object?: { sha?: string } };
+    if (ref.object?.sha !== commit) {
+      return json(409, { error: 'Only the current main branch commit can update the live site.' });
     }
 
     const identityClient = await new GoogleAuth().getIdTokenClient(liveContentAudience);

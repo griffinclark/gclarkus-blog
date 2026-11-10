@@ -393,7 +393,7 @@ index e7254c7..40d4507 100644
  function LinkDialog(t0) {
    const $ = c(40);
 diff --git a/node_modules/@keystatic/core/dist/keystatic-core-ui.js b/node_modules/@keystatic/core/dist/keystatic-core-ui.js
-index da052ad..78ca461 100644
+index da052ad..6e1de93 100644
 --- a/node_modules/@keystatic/core/dist/keystatic-core-ui.js
 +++ b/node_modules/@keystatic/core/dist/keystatic-core-ui.js
 @@ -20,6 +20,7 @@ import { ProgressCircle } from '@keystar/ui/progress';
@@ -510,22 +510,24 @@ index da052ad..78ca461 100644
 +    }
 +  }
 +  console.error('Instant publishing failed after the GitHub save.', lastError);
-+  toastQueue.critical('Saved to GitHub. The live update failed, so the site will refresh after the normal deployment.', {
++  toastQueue.critical('Saved to GitHub, but the live update failed. Check the public site after deployment.', {
 +    timeout: 10000
 +  });
 +}
  function useUpsertItem(args) {
    const [state, setState] = useState({
      kind: 'idle'
-@@ -2049,6 +2117,7 @@ function useUpsertItem(args) {
+@@ -2049,6 +2117,9 @@ function useUpsertItem(args) {
          }
          const target = (_result$data = result.data) === null || _result$data === void 0 || (_result$data = _result$data.createCommitOnBranch) === null || _result$data === void 0 || (_result$data = _result$data.ref) === null || _result$data === void 0 ? void 0 : _result$data.target;
          if (target) {
-+          await syncLiveContent(target.oid, additions, deletions);
++          if (branch.branchName === repoInfo.defaultBranch) {
++            await syncLiveContent(target.oid, additions, [...filesToDelete]);
++          }
            setState({
              kind: 'updated'
            });
-@@ -2130,7 +2199,7 @@ function useDeleteItem(args) {
+@@ -2130,7 +2201,7 @@ function useDeleteItem(args) {
      try {
        const unscopedTree = unscopedTreeData.kind === 'loaded' ? unscopedTreeData.data.tree : undefined;
        if (!unscopedTree) return false;
@@ -534,7 +536,7 @@ index da052ad..78ca461 100644
          setState({
            kind: 'needs-fork'
          });
-@@ -2141,42 +2210,78 @@ function useDeleteItem(args) {
+@@ -2141,42 +2212,78 @@ function useDeleteItem(args) {
        });
        const deletions = args.initialFiles.map(x => {
          var _getPathPrefix2;
@@ -626,34 +628,19 @@ index da052ad..78ca461 100644
          }
 +        const target_0 = result.data === null || result.data === void 0 || result.data.createCommitOnBranch === null || result.data.createCommitOnBranch === void 0 || result.data.createCommitOnBranch.ref === null || result.data.createCommitOnBranch.ref === void 0 ? void 0 : result.data.createCommitOnBranch.ref.target;
 +        const deletedPostPath = deletions.find(path => /^apps\/blog\/src\/content\/posts\/[^/]+\.(?:md|mdoc)$/.test(path));
-+        if (target_0 && deletedPostPath) {
++        if (target_0 && deletedPostPath && currentBranch === repoInfo.defaultBranch) {
 +          await syncLiveContent(target_0.oid, [], deletions, deletedPostPath);
 +        }
          setState({
            kind: 'updated'
          });
-@@ -2896,9 +3001,28 @@ const storedValSchema$2 = s.type({
+@@ -2896,9 +3003,13 @@ const storedValSchema$2 = s.type({
    beforeTreeKey: s.string(),
    files: s.map(s.string(), s.instance(Uint8Array))
  });
-+const AUTOSAVE_DELAY_MS = 1500;
-+function useAutosave(hasChanges, isSaving, state, onSave) {
-+  const lastAttemptedState = useRef();
-+  const saveLatest = useEventCallback(onSave);
-+  useEffect(() => {
-+    if (!hasChanges || isSaving || lastAttemptedState.current === state) {
-+      return;
-+    }
-+    const stateToSave = state;
-+    const timeout = setTimeout(() => {
-+      if (lastAttemptedState.current === stateToSave) {
-+        return;
-+      }
-+      lastAttemptedState.current = stateToSave;
-+      void saveLatest();
-+    }, AUTOSAVE_DELAY_MS);
-+    return () => clearTimeout(timeout);
-+  }, [hasChanges, isSaving, saveLatest, state]);
++// Enter in an editor field must never act as a publish command.
++function preventEntrySubmit(event) {
++  if (event.target === event.currentTarget) event.preventDefault();
 +}
  function ItemPageInner(props) {
    var _getPathPrefix, _getPathPrefix2;
@@ -662,7 +649,7 @@ index da052ad..78ca461 100644
    const {
      collection,
      config,
-@@ -2956,7 +3080,7 @@ function ItemPageInner(props) {
+@@ -2956,7 +3067,7 @@ function ItemPageInner(props) {
    if ($[11] !== props.initialFiles || $[12] !== config.storage || $[13] !== currentBasePath) {
      t3 = {
        initialFiles: props.initialFiles,
@@ -671,57 +658,120 @@ index da052ad..78ca461 100644
        basePath: currentBasePath
      };
      $[11] = props.initialFiles;
-@@ -3030,6 +3154,7 @@ function ItemPageInner(props) {
-     t6 = $[35];
+@@ -3074,60 +3185,25 @@ function ItemPageInner(props) {
    }
-   const onUpdate = useEventCallback(t6);
-+  useAutosave(props.hasChanged, updateResult.kind === "loading", props.state, onUpdate);
-   let t7;
-   if ($[36] !== props.state || $[37] !== formatInfo || $[38] !== collectionConfig) {
-     t7 = () => {
-@@ -3101,8 +3226,10 @@ function ItemPageInner(props) {
-   }
-   useEffect(t9, t10);
+   const onPaste = useEventCallback(t8);
+   const viewHref = config.storage.kind !== "local" && repoInfo ? `${getRepoUrl(repoInfo)}${formatInfo.dataLocation === "index" ? `/tree/${currentBranch}/${(_getPathPrefix = getPathPrefix(config.storage)) !== null && _getPathPrefix !== void 0 ? _getPathPrefix : ""}${currentBasePath}` : `/blob/${currentBranch}/${(_getPathPrefix2 = getPathPrefix(config.storage)) !== null && _getPathPrefix2 !== void 0 ? _getPathPrefix2 : ""}${currentBasePath}${getDataFileExtension(formatInfo)}`}` : undefined;
+-  let t9;
+-  let t10;
+-  if ($[45] !== updateResult.kind || $[46] !== onUpdate) {
+-    t9 = () => {
+-      const listener = event => {
+-        if (updateResult.kind === "loading") {
+-          return;
+-        }
+-        if (isHotkey("mod+s", event)) {
+-          event.preventDefault();
+-          onUpdate();
+-        }
+-      };
+-      document.addEventListener("keydown", listener);
+-      return () => document.removeEventListener("keydown", listener);
+-    };
+-    t10 = [updateResult.kind, onUpdate];
+-    $[45] = updateResult.kind;
+-    $[46] = onUpdate;
+-    $[47] = t9;
+-    $[48] = t10;
+-  } else {
+-    t9 = $[47];
+-    t10 = $[48];
+-  }
+-  useEffect(t9, t10);
    const t11 = updateResult.kind === "loading";
+-  let t12;
+-  if ($[49] !== t11 || $[50] !== props.hasChanged || $[51] !== props.onReset || $[52] !== onDelete || $[53] !== onDuplicate || $[54] !== onCopy || $[55] !== onPaste || $[56] !== viewHref || $[57] !== previewHref) {
+-    t12 = /*#__PURE__*/jsx(HeaderActions, {
+-      formID: "item-edit-form",
+-      isLoading: t11,
+-      hasChanged: props.hasChanged,
+-      onDelete: onDelete,
+-      onDuplicate: onDuplicate,
+-      onCopy: onCopy,
+-      onPaste: onPaste,
+-      onReset: props.onReset,
+-      viewHref: viewHref,
+-      previewHref: previewHref
+-    });
+-    $[49] = t11;
+-    $[50] = props.hasChanged;
+-    $[51] = props.onReset;
+-    $[52] = onDelete;
+-    $[53] = onDuplicate;
+-    $[54] = onCopy;
+-    $[55] = onPaste;
+-    $[56] = viewHref;
+-    $[57] = previewHref;
+-    $[58] = t12;
+-  } else {
+-    t12 = $[58];
+-  }
 +  const publicationProps = props.previewProps.schema.kind === "object" ? props.previewProps.fields.draft : undefined;
 +  const publicationDateProps = props.previewProps.schema.kind === "object" ? props.previewProps.fields.publishedOn : undefined;
-   let t12;
--  if ($[49] !== t11 || $[50] !== props.hasChanged || $[51] !== props.onReset || $[52] !== onDelete || $[53] !== onDuplicate || $[54] !== onCopy || $[55] !== onPaste || $[56] !== viewHref || $[57] !== previewHref) {
-+  if ($[49] !== t11 || $[50] !== props.hasChanged || $[51] !== props.onReset || $[52] !== onDelete || $[53] !== onDuplicate || $[54] !== onCopy || $[55] !== onPaste || $[56] !== viewHref || $[57] !== previewHref || $[115] !== publicationProps || $[116] !== publicationDateProps) {
-     t12 = /*#__PURE__*/jsx(HeaderActions, {
-       formID: "item-edit-form",
-       isLoading: t11,
-@@ -3113,7 +3240,10 @@ function ItemPageInner(props) {
-       onPaste: onPaste,
-       onReset: props.onReset,
-       viewHref: viewHref,
--      previewHref: previewHref
-+      previewHref: previewHref,
-+      analyticsSlug: itemSlug,
-+      publicationProps: publicationProps,
-+      publicationDateProps: publicationDateProps
-     });
-     $[49] = t11;
-     $[50] = props.hasChanged;
-@@ -3125,6 +3255,8 @@ function ItemPageInner(props) {
-     $[56] = viewHref;
-     $[57] = previewHref;
-     $[58] = t12;
-+    $[115] = publicationProps;
-+    $[116] = publicationDateProps;
++  const t12 = /*#__PURE__*/jsx(HeaderActions, {
++    isLoading: t11,
++    hasChanged: props.hasChanged,
++    onSave: onUpdate,
++    onDelete: onDelete,
++    onDuplicate: onDuplicate,
++    onCopy: onCopy,
++    onPaste: onPaste,
++    onReset: props.onReset,
++    viewHref: viewHref,
++    previewHref: previewHref,
++    analyticsSlug: itemSlug,
++    publicationProps: publicationProps,
++    publicationDateProps: publicationDateProps,
++    savedPublication: props.initialState
++  });
+   let t13;
+   if ($[59] !== updateResult) {
+     t13 = updateResult.kind === "error" && /*#__PURE__*/jsx(Notice, {
+@@ -3150,20 +3226,7 @@ function ItemPageInner(props) {
    } else {
-     t12 = $[58];
+     t14 = $[62];
    }
-@@ -3699,7 +3831,7 @@ function CollabItemPage(props) {
+-  let t15;
+-  if ($[63] !== onUpdate) {
+-    t15 = event_0 => {
+-      if (event_0.target !== event_0.currentTarget) {
+-        return;
+-      }
+-      event_0.preventDefault();
+-      onUpdate();
+-    };
+-    $[63] = onUpdate;
+-    $[64] = t15;
+-  } else {
+-    t15 = $[64];
+-  }
++  const t15 = preventEntrySubmit;
+   const t16 = props.previewProps;
+   let t17;
+   if ($[65] !== t16 || $[66] !== forceValidation || $[67] !== collectionConfig.entryLayout || $[68] !== formatInfo || $[69] !== slugInfo) {
+@@ -3699,9 +3762,9 @@ function CollabItemPage(props) {
    return t5;
  }
  function HeaderActions(props) {
 -  const $ = c(55);
 +  const $ = c(56);
    const {
-     formID,
+-    formID,
++    onSave,
      hasChanged,
-@@ -3710,12 +3842,46 @@ function HeaderActions(props) {
+     isLoading,
+     onDelete,
+@@ -3710,12 +3773,61 @@ function HeaderActions(props) {
      onCopy,
      onPaste,
      previewHref,
@@ -729,7 +779,8 @@ index da052ad..78ca461 100644
 +    viewHref,
 +    analyticsSlug,
 +    publicationProps,
-+    publicationDateProps
++    publicationDateProps,
++    savedPublication
    } = props;
    const isBelowDesktop = useMediaQuery(breakpointQueries.below.desktop);
    const stringFormatter = useLocalizedStringFormatter(strings);
@@ -741,19 +792,33 @@ index da052ad..78ca461 100644
 +  const today = `${now.getFullYear()}-${String(now.getMonth() + 1).padStart(2, "0")}-${String(now.getDate()).padStart(2, "0")}`;
 +  const hasPublication = (publicationProps === null || publicationProps === void 0 ? void 0 : publicationProps.schema.kind) === "form";
 +  const publicationDate = publicationDateProps === null || publicationDateProps === void 0 ? void 0 : publicationDateProps.value;
-+  const isPublished = hasPublication && publicationProps.value === false && typeof publicationDate === "string" && publicationDate <= today;
++  const isPublished = hasPublication && savedPublication?.draft === false &&
++    typeof savedPublication.publishedOn === "string" && savedPublication.publishedOn <= today;
 +  useEffect(() => {
 +    if (pendingPublication === null || !hasPublication) {
 +      return;
 +    }
-+    const expectedDraft = pendingPublication === "unpublish";
-+    const dateIsReady = expectedDraft || typeof publicationDate === "string" && publicationDate <= today;
++    const expectedDraft = pendingPublication === "unpublish" || pendingPublication === "save-draft";
++    const dateIsReady = pendingPublication !== "publish" || typeof publicationDate === "string" && publicationDate <= today;
 +    if (publicationProps.value !== expectedDraft || !dateIsReady) {
 +      return;
 +    }
-+    setPendingPublication(null);
-+    document.getElementById(formID) === null || document.getElementById(formID) === void 0 || document.getElementById(formID).requestSubmit();
-+  }, [formID, hasPublication, pendingPublication, publicationDate, publicationProps, today]);
++    // Let the parent refresh its save callback with the updated fields first.
++    const timer = setTimeout(() => {
++      setPendingPublication(null);
++      void onSave();
++    }, 0);
++    return () => clearTimeout(timer);
++  }, [hasPublication, onSave, pendingPublication, publicationDate, publicationProps, today]);
++  const saveChanges = () => {
++    const nextDraft = !isPublished;
++    if (!hasPublication || publicationProps.value === nextDraft) {
++      void onSave();
++      return;
++    }
++    publicationProps.onChange(nextDraft);
++    setPendingPublication(nextDraft ? "save-draft" : "update");
++  };
 +  const confirmPublicationChange = () => {
 +    if (!hasPublication) {
 +      return;
@@ -769,7 +834,7 @@ index da052ad..78ca461 100644
    let t0;
    let t1;
    if ($[0] === Symbol.for("react.memo_cache_sentinel")) {
-@@ -3971,30 +4137,67 @@ function HeaderActions(props) {
+@@ -3971,30 +4083,67 @@ function HeaderActions(props) {
    } else {
      t13 = $[30];
    }
@@ -797,12 +862,12 @@ index da052ad..78ca461 100644
 -  } else {
 -    t15 = $[36];
 -  }
-+  const t14 = hasPublication ? isPublished ? "Save changes" : "Save draft" : stringFormatter.format("save");
++  const t14 = hasPublication ? isPublished ? "Update live post" : "Save draft" : stringFormatter.format("save");
 +  const saveButton = /*#__PURE__*/jsx(Button, {
-+    form: formID,
-+    isDisabled: isLoading || pendingPublication !== null,
++    isDisabled: !hasChanged || isLoading || pendingPublication !== null,
 +    prominence: hasPublication && !isPublished ? "low" : "high",
-+    type: "submit",
++    type: "button",
++    onPress: saveChanges,
 +    children: t14
 +  });
 +  const openPostAnalytics = () => {
@@ -861,7 +926,7 @@ index da052ad..78ca461 100644
    let t16;
    if ($[37] === Symbol.for("react.memo_cache_sentinel")) {
      t16 = () => setDeleteAlertOpen(false);
-@@ -4065,12 +4268,25 @@ function HeaderActions(props) {
+@@ -4065,12 +4214,25 @@ function HeaderActions(props) {
    } else {
      t21 = $[48];
    }
@@ -888,7 +953,7 @@ index da052ad..78ca461 100644
      });
      $[49] = indicatorElement;
      $[50] = t13;
-@@ -5276,6 +5492,42 @@ function CreateItemInner(props) {
+@@ -5276,6 +5438,46 @@ function CreateItemInner(props) {
    }
    const onPaste = t3;
    const isLoading = createResult.kind === "loading" || createResult.kind === "updated";
@@ -908,9 +973,13 @@ index da052ad..78ca461 100644
 +    if (publicationProps.value !== expectedDraft || !dateIsReady) {
 +      return;
 +    }
-+    setPendingPublication(null);
-+    document.getElementById("item-create-form") === null || document.getElementById("item-create-form") === void 0 || document.getElementById("item-create-form").requestSubmit();
-+  }, [hasPublication, pendingPublication, publicationDate, publicationProps, today]);
++    // Let the parent refresh its save callback with the updated fields first.
++    const timer = setTimeout(() => {
++      setPendingPublication(null);
++      void onCreate();
++    }, 0);
++    return () => clearTimeout(timer);
++  }, [hasPublication, onCreate, pendingPublication, publicationDate, publicationProps, today]);
 +  const saveDraft = () => {
 +    if (!hasPublication) {
 +      return;
@@ -931,7 +1000,7 @@ index da052ad..78ca461 100644
    let t4;
    let t5;
    if ($[20] !== collectionConfig.label || $[21] !== collectionPath) {
-@@ -5419,30 +5671,27 @@ function CreateItemInner(props) {
+@@ -5419,30 +5621,26 @@ function CreateItemInner(props) {
    } else {
      t16 = $[44];
    }
@@ -969,10 +1038,9 @@ index da052ad..78ca461 100644
 +  const deployButton = /*#__PURE__*/jsx(Button, {
 +    isDisabled: isLoading || pendingPublication !== null,
 +    prominence: "high",
-+    type: hasPublication ? "button" : "submit",
-+    form: "item-create-form",
-+    onPress: hasPublication ? deployPost : undefined,
-+    children: isBelowDesktop ? "Deploy" : "\uD83D\uDE80 Deploy"
++    type: "button",
++    onPress: hasPublication ? deployPost : onCreate,
++    children: "Publish"
 +  });
 +  const t18 = /*#__PURE__*/jsxs(Flex, {
 +    alignItems: "center",
@@ -983,20 +1051,77 @@ index da052ad..78ca461 100644
    let t19;
    if ($[50] !== t10 || $[51] !== t12 || $[52] !== t16 || $[53] !== t18) {
      t19 = /*#__PURE__*/jsxs(PageHeader, {
-@@ -6616,6 +6865,7 @@ function SingletonPageInner(props) {
-     t7 = $[25];
+@@ -5456,20 +5654,7 @@ function CreateItemInner(props) {
+   } else {
+     t19 = $[54];
    }
-   const onCreate = t7;
-+  useAutosave(!isCreating && props.hasChanged, props.updateResult.kind === "loading", props.state, onCreate);
-   let t8;
-   if ($[26] !== props.state || $[27] !== formatInfo || $[28] !== singletonConfig.schema) {
-     t8 = () => {
-@@ -6787,7 +7037,7 @@ function SingletonPageInner(props) {
+-  let t20;
+-  if ($[55] !== onCreate) {
+-    t20 = event => {
+-      if (event.target !== event.currentTarget) {
+-        return;
+-      }
+-      event.preventDefault();
+-      onCreate();
+-    };
+-    $[55] = onCreate;
+-    $[56] = t20;
+-  } else {
+-    t20 = $[56];
+-  }
++  const t20 = preventEntrySubmit;
+   let t21;
+   if ($[57] !== createResult) {
+     t21 = createResult.kind === "error" && /*#__PURE__*/jsx(Notice, {
+@@ -6787,22 +6972,13 @@ function SingletonPageInner(props) {
      t19 = $[57];
    }
    const t20 = props.updateResult.kind === "loading";
 -  const t21 = isCreating ? "Create" : "Save";
-+  const t21 = isCreating ? "\uD83D\uDE80 Deploy" : "Save";
-   let t22;
-   if ($[58] !== t20 || $[59] !== t21) {
-     t22 = /*#__PURE__*/jsx(Button, {
+-  let t22;
+-  if ($[58] !== t20 || $[59] !== t21) {
+-    t22 = /*#__PURE__*/jsx(Button, {
+-      form: "singleton-form",
+-      isDisabled: t20,
+-      prominence: "high",
+-      type: "submit",
+-      children: t21
+-    });
+-    $[58] = t20;
+-    $[59] = t21;
+-    $[60] = t22;
+-  } else {
+-    t22 = $[60];
+-  }
++  const t22 = /*#__PURE__*/jsx(Button, {
++    isDisabled: t20 || !props.hasChanged,
++    prominence: "high",
++    type: "button",
++    onPress: onCreate,
++    children: isCreating ? "Publish" : "Update live page"
++  });
+   let t23;
+   if ($[61] !== t13 || $[62] !== t19 || $[63] !== t22) {
+     t23 = /*#__PURE__*/jsxs(PageHeader, {
+@@ -6815,20 +6991,7 @@ function SingletonPageInner(props) {
+   } else {
+     t23 = $[64];
+   }
+-  let t24;
+-  if ($[65] !== onCreate) {
+-    t24 = event => {
+-      if (event.target !== event.currentTarget) {
+-        return;
+-      }
+-      event.preventDefault();
+-      onCreate();
+-    };
+-    $[65] = onCreate;
+-    $[66] = t24;
+-  } else {
+-    t24 = $[66];
+-  }
++  const t24 = preventEntrySubmit;
+   let t25;
+   if ($[67] !== props.updateResult) {
+     t25 = props.updateResult.kind === "error" && /*#__PURE__*/jsx(Notice, {
