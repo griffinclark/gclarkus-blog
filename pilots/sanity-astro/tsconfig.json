@@ -1,0 +1,13 @@
+{
+  "extends": "astro/tsconfigs/strict",
+  "compilerOptions": {
+    "jsx": "react-jsx",
+    "paths": {
+      "@blog/*": ["../../apps/blog/src/*"],
+      "@components/*": ["../../apps/blog/src/components/*"],
+      "@lib/*": ["../../apps/blog/src/lib/*"],
+      "@layouts/*": ["../../apps/blog/src/layouts/*"]
+    }
+  },
+  "include": [".astro/types.d.ts", "sanity.config.ts", "src/**/*"]
+}

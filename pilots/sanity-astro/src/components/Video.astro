@@ -1,0 +1,8 @@
+---
+import { stegaClean } from '@sanity/client/stega';
+import VideoEmbed from '@components/VideoEmbed.astro';
+
+const { node } = Astro.props;
+---
+
+<VideoEmbed url={stegaClean(node.url)} title={node.title} caption={node.caption} />

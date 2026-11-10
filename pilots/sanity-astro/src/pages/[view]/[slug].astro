@@ -1,0 +1,46 @@
+---
+import { PortableText } from '@portabletext/astro';
+import { stegaClean } from '@sanity/client/stega';
+import PostLayout from '@layouts/PostLayout.astro';
+import type { LivePost } from '@lib/posts';
+import Checklist from '../../components/Checklist.astro';
+import Video from '../../components/Video.astro';
+import PostImage from '../../components/PostImage.astro';
+import PreviewTools from '../../components/PreviewTools';
+import { getPost, imageUrl, postPath } from '../../lib/posts';
+import { hasPreviewCookie } from '../../lib/preview';
+
+const { view, slug } = Astro.params;
+const preview = view === 'preview';
+if (!slug || (!preview && view !== 'posts')) return new Response('Not found', { status: 404 });
+if (preview && !hasPreviewCookie(Astro.cookies)) {
+  return new Response('Open Preview from the Sanity Studio.', { status: 401 });
+}
+const doc = await getPost(slug, preview);
+if (!doc) return new Response('Post not found', { status: 404 });
+const post: LivePost = {
+  id: slug,
+  source: 'live',
+  liveHtml: '',
+  body: (doc.body ?? []).flatMap(block => block.children ?? []).map(span => typeof span.text === 'string' ? span.text : '').join(' '),
+  data: {
+    title: doc.title,
+    description: doc.description ?? '',
+    publishedOn: new Date(stegaClean(doc.publishedOn)),
+    tags: doc.tags ?? [],
+    draft: preview,
+    video: doc.videoUrl && stegaClean(doc.videoUrl),
+    cover: doc.cover ? imageUrl(doc.cover) : undefined,
+  },
+};
+---
+
+<PostLayout post={post}>
+  {preview && <p class="pilot-preview">Private draft preview · <a href={postPath(doc.slug, false)}>Open reader view</a></p>}
+  <PortableText value={doc.body ?? []} components={{ type: { checklist: Checklist, video: Video, image: PostImage, externalImage: PostImage } }} />
+  {preview && <PreviewTools client:only="react" />}
+</PostLayout>
+
+<style>
+  .pilot-preview { padding: .6rem .8rem; border: 1px solid currentColor; font-size: .85rem; }
+</style>

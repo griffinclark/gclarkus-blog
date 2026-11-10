@@ -1,0 +1,10 @@
+---
+import PostIndex from '../components/PostIndex.astro';
+import { hasPreviewCookie } from '../lib/preview';
+
+if (!hasPreviewCookie(Astro.cookies)) {
+  return new Response('Open Preview from the Sanity Studio.', { status: 401 });
+}
+---
+
+<PostIndex preview={true} />

@@ -1,0 +1,7 @@
+---
+import ChecklistBoard from '@components/ChecklistBoard.astro';
+
+const { node } = Astro.props;
+---
+
+<ChecklistBoard title={node.title} description={node.description} items={node.items} />

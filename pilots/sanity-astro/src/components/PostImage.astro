@@ -1,0 +1,9 @@
+---
+import { stegaClean } from '@sanity/client/stega';
+import { imageUrl } from '../lib/posts';
+
+const { node } = Astro.props;
+const src = node.asset ? imageUrl(node) : stegaClean(node.url);
+---
+
+{typeof src === 'string' && src.startsWith('https://') && <img src={src} alt={node.alt || ''} loading="lazy" />}

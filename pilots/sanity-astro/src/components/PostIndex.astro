@@ -1,0 +1,20 @@
+---
+import BaseLayout from '@layouts/BaseLayout.astro';
+import PreviewTools from './PreviewTools';
+import { listPosts, postPath } from '../lib/posts';
+
+interface Props { preview: boolean }
+
+const { preview } = Astro.props;
+const posts = await listPosts(preview);
+---
+
+<BaseLayout title="Sanity editorial pilot">
+  <h1>Sanity editorial pilot</h1>
+  <p>{preview ? 'Draft preview. Changes here are private until published.' : 'Reader view. Only published pilot posts appear here.'}</p>
+  <ul>
+    {posts.map(post => <li><a href={postPath(post.slug, preview)}>{post.title}</a></li>)}
+  </ul>
+  <p><a href="/studio/">Open Studio</a>{preview && <span> · <a href="/">Open reader view</a></span>}</p>
+  {preview && <PreviewTools client:only="react" />}
+</BaseLayout>
