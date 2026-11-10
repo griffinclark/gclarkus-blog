@@ -2,7 +2,9 @@ import Markdoc, { type Config, type Node } from '@markdoc/markdoc';
 import { createHash } from 'node:crypto';
 import { FieldValue, Firestore } from '@google-cloud/firestore';
 import matter from 'gray-matter';
+import { normalizePostTitle } from '../../../../shared/post-title.ts';
 import { normalizeChecklistDefinition } from './checklist-markup.ts';
+import { postDocument } from './post-headings.ts';
 import { getVideoPoster, resolveVideo } from './video.ts';
 
 // GitHub remains the durable source; these collections are the immediate reader overlay.
@@ -35,7 +37,7 @@ type SyncAddition = {
 export type LiveContentSyncPayload = {
   commit: string;
   additions: SyncAddition[];
-  deletions?: string[];
+  deletions?: Array<string | { path: string }>;
   deletedPostPath?: string;
 };
 
@@ -189,9 +191,13 @@ function normalizePublishedOn(value: unknown) {
   throw new LiveContentInputError('The post has an invalid publication date.');
 }
 
-export function renderLivePostBody(body: string) {
+export function renderLivePostBody(body: string, title?: string) {
   const ast = Markdoc.parse(body);
-  const transformed = Markdoc.transform(ast, markdocConfig);
+  const transformed = Markdoc.transform(ast, {
+    ...markdocConfig,
+    nodes: { document: postDocument },
+    variables: { postTitle: title },
+  });
   return Markdoc.renderers.html(transformed);
 }
 
@@ -201,7 +207,7 @@ function parsePost(source: Buffer): ParsedPost {
   }
 
   const parsed = matter(source.toString('utf8'));
-  const title = typeof parsed.data.title === 'string' ? parsed.data.title.trim() : '';
+  const title = typeof parsed.data.title === 'string' ? normalizePostTitle(parsed.data.title) : '';
   const description =
     typeof parsed.data.description === 'string' ? parsed.data.description.trim() : '';
   const tags = Array.isArray(parsed.data.tags)
@@ -229,7 +235,7 @@ function parsePost(source: Buffer): ParsedPost {
     video,
     cover,
     body: parsed.content,
-    html: renderLivePostBody(parsed.content),
+    html: renderLivePostBody(parsed.content, title),
   };
 }
 
@@ -370,10 +376,14 @@ export async function syncLiveContent(input: unknown) {
     await storeImage(image.path, image.bytes, payload.commit);
   }
 
+  const removedSlugs = new Set<string>();
   for (const deletion of payload.deletions || []) {
-    if (typeof deletion !== 'string') continue;
-    const imageMatch = imagePathPattern.exec(deletion);
+    const path = typeof deletion === 'string' ? deletion : deletion?.path;
+    if (typeof path !== 'string') continue;
+    const imageMatch = imagePathPattern.exec(path);
     if (imageMatch) await deleteImage(imageMatch[1]);
+    const postMatch = postPathPattern.exec(path);
+    if (postMatch) removedSlugs.add(postMatch[1]);
   }
 
   if (payload.deletedPostPath) {
@@ -403,7 +413,19 @@ export async function syncLiveContent(input: unknown) {
     ? (await getVideoPoster(post.video)) || fallbackCover
     : fallbackCover;
 
-  await getFirestore().collection(POSTS_COLLECTION).doc(postAddition.slug).set({
+  const database = getFirestore();
+  const posts = database.collection(POSTS_COLLECTION);
+  const batch = database.batch();
+  removedSlugs.delete(postAddition.slug);
+  for (const slug of removedSlugs) {
+    batch.set(posts.doc(slug), {
+      id: slug,
+      deleted: true,
+      commit: payload.commit,
+      updatedAt: FieldValue.serverTimestamp(),
+    });
+  }
+  batch.set(posts.doc(postAddition.slug), {
     id: postAddition.slug,
     title: post.title,
     description: post.description,
@@ -419,5 +441,6 @@ export async function syncLiveContent(input: unknown) {
     updatedAt: FieldValue.serverTimestamp(),
   });
 
+  await batch.commit();
   return { slug: postAddition.slug, deleted: false };
 }

@@ -1,6 +1,7 @@
 import { defineCollection } from 'astro:content';
 import { glob } from 'astro/loaders';
 import { z } from 'astro/zod';
+import { normalizePostTitle } from '../../../shared/post-title';
 
 const posts = defineCollection({
   loader: glob({
@@ -8,7 +9,7 @@ const posts = defineCollection({
     pattern: '**/*.{md,mdoc}',
   }),
   schema: z.object({
-    title: z.string(),
+    title: z.string().transform(normalizePostTitle).pipe(z.string().min(1)),
     description: z.string(),
     publishedOn: z.coerce.date(),
     tags: z.array(z.string()).default([]),

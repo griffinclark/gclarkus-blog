@@ -1,9 +1,12 @@
 ---
 import PostLayout from '@layouts/PostLayout.astro';
-import { getPublishedPost, isLivePost } from '@lib/posts';
+import { getPostRedirect, getPublishedPost, isLivePost } from '@lib/posts';
 import { render } from 'astro:content';
 
 const id = Astro.params.id;
+const redirect = id ? getPostRedirect(id) : undefined;
+if (redirect) return Astro.redirect(`/posts/${redirect}/`, 301);
+
 const post = id ? await getPublishedPost(id) : undefined;
 
 if (!post) {
@@ -16,5 +19,5 @@ const Content = live ? undefined : (await render(post)).Content;
 ---
 
 <PostLayout post={post}>
-  {live ? <Fragment set:html={post.liveHtml} /> : Content && <Content />}
+  {live ? <Fragment set:html={post.liveHtml} /> : Content && <Content postTitle={post.data.title} />}
 </PostLayout>

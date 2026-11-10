@@ -9,8 +9,6 @@ tags:
   - Coding agent harness
 draft: false
 ---
-# Coding Agent Harnesses - Part 1: Why Do I Need One?
-
 A coding agent harness is the single most important tool that a developer needs but doesn't get out of the box because **it drastically increases the success of zero-shot prompts**. A developer's productivity is limited by the number of  successful coding agent sessions they can manage in parallel, so increasing the number of sessions that work right the first time means you've got more time each day to go snowboard (or whatever inferior activity you prefer to do in your off time).
 
 If you're using Codex or Claude Code, your effectiveness can *roughly* be summed up by:
@@ -55,6 +53,6 @@ Every product is unique, and every team is unique. These are some examples of re
 
 Hot take here, but code quality still matters in 2026. Agents can get context flooded - they have too much stuff in memory and lose focus on what they're working on. By keeping your code clean and organized (and following [DRY](https://en.wikipedia.org/wiki/Don%27t_repeat_yourself%5D) as one of your defined principles), your agent will burn far fewer reasoning tokens trying to orient itself in space. This reduces the probability of errors (either it thinks it needs to rebuild something that already exists, or it incorrectly adapts existing code) leading to you running into a complexity ceiling where the coding agent can no longer effectively manage your code base.
 
-# Now What?
+## Now What?
 
 In part two, I'll go over how to think about building your very own coding agent harness. We'll use these three core concepts to design and implement a coding harness for Theseus, my value investing product (that I've been neglecting a bit, and thus is in need of a new coding harness).

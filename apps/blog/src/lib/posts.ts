@@ -1,5 +1,7 @@
 import { getCollection, type CollectionEntry } from 'astro:content';
 import { Firestore } from '@google-cloud/firestore';
+import { normalizePostTitle } from '../../../../shared/post-title';
+import { normalizeSavedPostHtml } from './post-headings';
 import { getVideoPoster } from './video';
 
 export type StaticPost = CollectionEntry<'posts'>;
@@ -23,6 +25,14 @@ export type LivePost = {
 };
 
 export type Post = StaticPost | LivePost;
+
+const postRedirects = new Map([
+  ['what-s-a-product-team', 'the-planck-product-team'],
+]);
+
+export function getPostRedirect(id: string) {
+  return postRedirects.get(id);
+}
 
 const LIVE_POSTS_COLLECTION = 'live_blog_posts';
 const LIVE_POST_CACHE_MS = 750;
@@ -74,10 +84,13 @@ function parseLivePost(id: string, value: Record<string, unknown>): LivePost | n
     return null;
   }
 
+  const title = normalizePostTitle(value.title);
+  if (!title) return null;
+
   return {
     id,
     data: {
-      title: value.title,
+      title,
       description: value.description,
       publishedOn,
       tags: Array.isArray(value.tags)
@@ -88,7 +101,7 @@ function parseLivePost(id: string, value: Record<string, unknown>): LivePost | n
       cover: typeof value.cover === 'string' ? value.cover : undefined,
     },
     body: value.body,
-    liveHtml: value.html,
+    liveHtml: normalizeSavedPostHtml(value.html, title),
     source: 'live',
   };
 }
@@ -134,7 +147,7 @@ export async function getPublishedPosts() {
   for (const post of livePosts) posts.set(post.id, post);
 
   return [...posts.values()]
-    .filter((post) => isPostPublished(post))
+    .filter((post) => !getPostRedirect(post.id) && isPostPublished(post))
     .sort((a, b) => b.data.publishedOn.getTime() - a.data.publishedOn.getTime());
 }
 

@@ -1,6 +1,8 @@
 import { component, defineMarkdocConfig } from '@astrojs/markdoc/config';
+import { postDocument } from './src/lib/post-headings.ts';
 
 export default defineMarkdocConfig({
+  nodes: { document: postDocument },
   tags: {
     checklist: {
       render: component('./src/components/ChecklistBoard.astro'),

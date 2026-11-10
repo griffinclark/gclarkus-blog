@@ -6,8 +6,29 @@ import {
   normalizeChecklistDefinition,
   renderChecklistBoardHtml,
 } from './src/lib/checklist-markup.ts';
+import { normalizePostTitle } from '../../shared/post-title.ts';
 import { renderLivePostBody } from './src/lib/live-content.ts';
+import { normalizeSavedPostHtml } from './src/lib/post-headings.ts';
 import { resolveVideo } from './src/lib/video.ts';
+
+test('cleans pasted Markdown title markers and preserves headline punctuation', () => {
+  assert.equal(normalizePostTitle('  ## C# & #hashtags? ###  '), 'C# & #hashtags?');
+  assert.equal(normalizePostTitle('  #hashtag: C#  '), '#hashtag: C#');
+  assert.equal(normalizePostTitle('  ##  '), '');
+});
+
+test('shows the post title once and keeps body sections in new and saved renders', () => {
+  const title = 'C# & #hashtags?';
+  const body = `# ${title}\n\nNotes.\n\n# Next steps\n\n![Cover](/images/posts/example/cover.png)`;
+  const legacyHtml = renderLivePostBody(body);
+  const html = renderLivePostBody(body, title);
+
+  assert.equal(normalizeSavedPostHtml(legacyHtml, title), html);
+  assert.doesNotMatch(html, /<h1>|C# &amp;/);
+  assert.match(html, /<h2>Next steps<\/h2>/);
+  assert.match(html, /src="\/images\/posts\/example\/cover.png"/);
+  assert.match(renderLivePostBody('# A distinct heading', title), /<h2>A distinct heading<\/h2>/);
+});
 
 test('resolves Loom share links for post-level and inline embeds', () => {
   const loomUrl = 'https://www.loom.com/share/744828b3de034b2baaab2b3cef4be8ac';

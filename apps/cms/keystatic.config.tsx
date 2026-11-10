@@ -1,5 +1,6 @@
 import { collection, config, fields, singleton } from '@keystatic/core';
 import { block, inline } from '@keystatic/core/content-components';
+import { normalizePostTitle } from '../../shared/post-title';
 
 const blogUrl = import.meta.env.PUBLIC_BLOG_URL || 'http://127.0.0.1:4321';
 
@@ -11,6 +12,29 @@ function slugifyTitle(title: string) {
     .replace(/[^a-z0-9]+/g, '-')
     .replace(/(^-|-$)/g, '');
 }
+
+const postTitleField = fields.slug({
+  name: {
+    label: 'Page title',
+    description: 'The headline shown on the post, in lists, and in RSS.',
+    validation: { isRequired: true },
+  },
+  slug: {
+    label: 'Link',
+    description: 'Generated for new posts. Editing a saved title keeps its link.',
+    generate: (title) => slugifyTitle(normalizePostTitle(title)),
+  },
+});
+
+const normalizedPostTitleField: typeof postTitleField = {
+  ...postTitleField,
+  validate(value, options) {
+    return postTitleField.validate({ ...value, name: normalizePostTitle(value.name) }, options);
+  },
+  serializeWithSlug(value) {
+    return postTitleField.serializeWithSlug({ ...value, name: normalizePostTitle(value.name) });
+  },
+};
 
 function getVideoEmbedUrl(source: string | null) {
   if (!source) return null;
@@ -360,18 +384,7 @@ export default config({
       format: { contentField: 'body' },
       previewUrl: `${blogUrl}/posts/{slug}/`,
       schema: {
-        title: fields.slug({
-          name: {
-            label: 'Page title',
-            description: 'The headline readers see on the published page.',
-            validation: { isRequired: true },
-          },
-          slug: {
-            label: 'Link',
-            description: 'Generated automatically from the page title.',
-            generate: slugifyTitle,
-          },
-        }),
+        title: normalizedPostTitleField,
         description: fields.text({
           label: 'Summary',
           description: 'Shown in page lists, search results, and RSS.',
