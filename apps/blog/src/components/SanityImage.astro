@@ -1,0 +1,8 @@
+---
+import { sanityImageUrl, safeContentUrl } from '@lib/sanity';
+
+const { node } = Astro.props;
+const src = node.asset ? sanityImageUrl(node) : safeContentUrl(node.url);
+---
+
+{src && <p><img src={src} alt={node.alt ?? ''} loading="lazy" /></p>}

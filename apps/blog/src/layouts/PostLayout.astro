@@ -7,9 +7,10 @@ import { resolveVideo, videoProviderLabel } from '@lib/video';
 
 interface Props {
   post: Post;
+  preview?: boolean;
 }
 
-const { post } = Astro.props;
+const { post, preview } = Astro.props;
 const published = post.data.publishedOn.toLocaleDateString('en-US', {
   month: 'long',
   day: 'numeric',
@@ -29,6 +30,7 @@ const readingTime = getReadingTime(post.body);
   article
   pageType="post"
   postSlug={post.id}
+  preview={preview}
 >
   <article class="post" data-pagefind-body>
     <header class:list={['post__header', { 'post__header--video': videoUrl }]}>

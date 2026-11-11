@@ -1,0 +1,26 @@
+---
+import { PortableText } from '@portabletext/astro';
+import type { SanityBody } from '@lib/sanity';
+import Checklist from './SanityChecklist.astro';
+import Video from './SanityVideo.astro';
+import Image from './SanityImage.astro';
+import Link from './SanityLink.astro';
+import Separator from './SanitySeparator.astro';
+import CodeBlock from './SanityCodeBlock.astro';
+import SocialLinks from './SanitySocialLinks.astro';
+
+interface Props { blocks: SanityBody; }
+const { blocks } = Astro.props;
+---
+<PortableText value={blocks} components={{
+  mark: { link: Link },
+  type: {
+    checklist: Checklist,
+    video: Video,
+    image: Image,
+    externalImage: Image,
+    separator: Separator,
+    codeBlock: CodeBlock,
+    socialLinks: SocialLinks,
+  },
+}} />

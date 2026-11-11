@@ -34,10 +34,13 @@ jobs:
         uses: google-github-actions/setup-gcloud@v3
 
       - name: Build and deploy
+        env:
+          SANITY_PROJECT_ID: ${{ vars.SANITY_PROJECT_ID }}
+          SANITY_DATASET: ${{ vars.SANITY_DATASET }}
         run: >-
           gcloud builds submit
           --project=gclarkus-blog
           --config=cloudbuild.yaml
           --gcs-source-staging-dir=gs://gclarkus-blog_cloudbuild/source
-          --substitutions=_KEYSTATIC_GITHUB_APP_SLUG=griffinclark-keystatic
+          --substitutions="_KEYSTATIC_GITHUB_APP_SLUG=griffinclark-keystatic,_SANITY_PROJECT_ID=$SANITY_PROJECT_ID,_SANITY_DATASET=$SANITY_DATASET"
           .

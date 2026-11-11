@@ -4,6 +4,7 @@ import SiteFooter from '@components/SiteFooter.astro';
 import SiteHeader from '@components/SiteHeader.astro';
 import { SITE } from '@lib/site';
 import '../styles/global.css';
+import { stegaClean } from '@sanity/client/stega';
 
 interface Props {
   title?: string;
@@ -12,17 +13,20 @@ interface Props {
   article?: boolean;
   pageType?: string;
   postSlug?: string;
+  preview?: boolean;
 }
 
 const {
   title,
-  description = SITE.description,
+  description: rawDescription = SITE.description,
   image = '/social-card.jpg',
   article = false,
   pageType,
   postSlug,
+  preview,
 } = Astro.props;
-const pageTitle = title ? `${title} — ${SITE.title}` : `${SITE.title} — ${SITE.tagline}`;
+const description = stegaClean(rawDescription);
+const pageTitle = title ? `${stegaClean(title)} — ${SITE.title}` : `${SITE.title} — ${SITE.tagline}`;
 const canonical = new URL(Astro.url.pathname, SITE.url);
 const usesDefaultSocialImage = image === '/social-card.jpg';
 const socialImageSource = new URL(image, SITE.url);
@@ -41,6 +45,7 @@ const rssUrl = new URL('/rss.xml', Astro.site ?? SITE.url);
     <meta charset="UTF-8" />
     <meta name="viewport" content="width=device-width" />
     <meta name="description" content={description} />
+    {preview && <meta name="robots" content="noindex, nofollow" />}
     <meta name="theme-color" content="#dfe0dd" />
     <meta name="color-scheme" content="light dark" />
     <link rel="canonical" href={canonical} />
@@ -83,7 +88,7 @@ const rssUrl = new URL('/rss.xml', Astro.site ?? SITE.url);
       })();
     </script>
   </head>
-  <body data-page-type={pageType} data-post-slug={postSlug}>
+  <body data-page-type={pageType} data-post-slug={postSlug} data-private-preview={preview ? 'true' : undefined}>
     <a class="skip-link" href="#main">Skip to content</a>
     <div class="page-shell">
       <SiteHeader />
@@ -92,7 +97,9 @@ const rssUrl = new URL('/rss.xml', Astro.site ?? SITE.url);
       </main>
       <SiteFooter />
     </div>
-    <AnalyticsConsent />
-    <script src="../scripts/analytics.ts"></script>
+    {!preview && <AnalyticsConsent />}
+    <script>
+      if (!document.body.hasAttribute('data-private-preview')) void import('../scripts/analytics');
+    </script>
   </body>
 </html>
