@@ -1,0 +1,7 @@
+---
+import VideoEmbed from './VideoEmbed.astro';
+import { safeContentUrl } from '@lib/sanity';
+const { node } = Astro.props;
+const url = safeContentUrl(node.url);
+---
+{url && <VideoEmbed url={url} title={node.title} caption={node.caption} />}

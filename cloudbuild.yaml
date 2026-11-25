@@ -4,6 +4,11 @@ substitutions:
   _CMS_SERVICE: gclarkus-cms
   _REPOSITORY: gclarkus
   _KEYSTATIC_GITHUB_APP_SLUG: ''
+  _SANITY_PROJECT_ID: ''
+  _SANITY_DATASET: ''
+  _SANITY_PREVIEW_ORIGIN: ''
+  _SANITY_STUDIO_URL: ''
+  _DEPLOY_TAG: ''
 
 serviceAccount: projects/gclarkus-blog/serviceAccounts/gclarkus-builder@gclarkus-blog.iam.gserviceaccount.com
 
@@ -30,6 +35,12 @@ steps:
       - PUBLIC_KEYSTATIC_GITHUB_APP_SLUG=${_KEYSTATIC_GITHUB_APP_SLUG}
       - --build-arg
       - PUBLIC_BLOG_URL=https://gclark.us
+      - --build-arg
+      - PUBLIC_SANITY_PROJECT_ID=${_SANITY_PROJECT_ID}
+      - --build-arg
+      - PUBLIC_SANITY_DATASET=${_SANITY_DATASET}
+      - --build-arg
+      - PUBLIC_SANITY_PREVIEW_ORIGIN=${_SANITY_PREVIEW_ORIGIN}
       - --tag
       - ${_REGION}-docker.pkg.dev/$PROJECT_ID/${_REPOSITORY}/${_CMS_SERVICE}:$BUILD_ID
       - .
@@ -51,64 +62,45 @@ steps:
   - id: Deploy blog
     name: gcr.io/google.com/cloudsdktool/cloud-sdk:slim
     waitFor: ['Push blog image']
-    entrypoint: gcloud
+    entrypoint: bash
     args:
-      - run
-      - deploy
-      - ${_BLOG_SERVICE}
-      - --image
-      - ${_REGION}-docker.pkg.dev/$PROJECT_ID/${_REPOSITORY}/${_BLOG_SERVICE}:$BUILD_ID
-      - --region
-      - ${_REGION}
-      - --platform
-      - managed
-      - --service-account
-      - gclarkus-blog-runtime@$PROJECT_ID.iam.gserviceaccount.com
-      - --allow-unauthenticated
-      - --port
-      - '8080'
-      - --memory
-      - 256Mi
-      - --cpu
-      - '1'
-      - --min-instances
-      - '0'
-      - --max-instances
-      - '3'
-      - --set-env-vars
-      - LIVE_CONTENT_AUDIENCE=https://gclarkus-blog-isqd3s5d7q-uw.a.run.app,LIVE_CONTENT_CMS_SERVICE_ACCOUNT=gclarkus-cms-runtime@$PROJECT_ID.iam.gserviceaccount.com
+      - -ec
+      - |
+        extra=()
+        if [[ -n "${_DEPLOY_TAG}" ]]; then
+          extra+=(--no-traffic --tag="${_DEPLOY_TAG}")
+        fi
+        if [[ -n "${_SANITY_PROJECT_ID}" ]]; then
+          test -n "${_SANITY_DATASET}"
+          extra+=(--update-secrets=SANITY_READ_TOKEN=sanity-blog-reader:latest)
+        fi
+        gcloud run deploy ${_BLOG_SERVICE} \
+          --image=${_REGION}-docker.pkg.dev/$PROJECT_ID/${_REPOSITORY}/${_BLOG_SERVICE}:$BUILD_ID \
+          --region=${_REGION} --platform=managed \
+          --service-account=gclarkus-blog-runtime@$PROJECT_ID.iam.gserviceaccount.com \
+          --allow-unauthenticated --port=8080 --memory=256Mi --cpu=1 --min-instances=0 --max-instances=3 \
+          --set-env-vars=LIVE_CONTENT_AUDIENCE=https://gclarkus-blog-isqd3s5d7q-uw.a.run.app,LIVE_CONTENT_CMS_SERVICE_ACCOUNT=gclarkus-cms-runtime@$PROJECT_ID.iam.gserviceaccount.com,SANITY_PROJECT_ID=${_SANITY_PROJECT_ID},SANITY_DATASET=${_SANITY_DATASET},SANITY_STUDIO_URL=${_SANITY_STUDIO_URL} \
+          "$${extra[@]}"
 
   - id: Deploy CMS
     name: gcr.io/google.com/cloudsdktool/cloud-sdk:slim
     waitFor: ['Push CMS image']
-    entrypoint: gcloud
+    entrypoint: bash
     args:
-      - run
-      - deploy
-      - ${_CMS_SERVICE}
-      - --image
-      - ${_REGION}-docker.pkg.dev/$PROJECT_ID/${_REPOSITORY}/${_CMS_SERVICE}:$BUILD_ID
-      - --region
-      - ${_REGION}
-      - --platform
-      - managed
-      - --service-account
-      - gclarkus-cms-runtime@$PROJECT_ID.iam.gserviceaccount.com
-      - --allow-unauthenticated
-      - --port
-      - '8080'
-      - --memory
-      - 512Mi
-      - --cpu
-      - '1'
-      - --min-instances
-      - '0'
-      - --max-instances
-      - '2'
-      - --set-env-vars
-      - PUBLIC_KEYSTATIC_GITHUB_APP_SLUG=${_KEYSTATIC_GITHUB_APP_SLUG},PUBLIC_BLOG_URL=https://gclark.us,LIVE_CONTENT_SERVICE_URL=https://gclarkus-blog-isqd3s5d7q-uw.a.run.app,LIVE_CONTENT_AUDIENCE=https://gclarkus-blog-isqd3s5d7q-uw.a.run.app
-      - --set-secrets
-      - KEYSTATIC_GITHUB_CLIENT_ID=keystatic-github-client-id:latest,KEYSTATIC_GITHUB_CLIENT_SECRET=keystatic-github-client-secret:latest,KEYSTATIC_SECRET=keystatic-secret:latest
+      - -ec
+      - |
+        extra=()
+        if [[ -n "${_DEPLOY_TAG}" ]]; then
+          extra+=(--no-traffic --tag="${_DEPLOY_TAG}")
+        fi
+        gcloud run deploy ${_CMS_SERVICE} \
+          --image=${_REGION}-docker.pkg.dev/$PROJECT_ID/${_REPOSITORY}/${_CMS_SERVICE}:$BUILD_ID \
+          --region=${_REGION} --platform=managed \
+          --service-account=gclarkus-cms-runtime@$PROJECT_ID.iam.gserviceaccount.com \
+          --allow-unauthenticated --port=8080 --memory=512Mi --cpu=1 --min-instances=0 --max-instances=2 \
+          --set-env-vars=PUBLIC_KEYSTATIC_GITHUB_APP_SLUG=${_KEYSTATIC_GITHUB_APP_SLUG},PUBLIC_BLOG_URL=https://gclark.us,LIVE_CONTENT_SERVICE_URL=https://gclarkus-blog-isqd3s5d7q-uw.a.run.app,LIVE_CONTENT_AUDIENCE=https://gclarkus-blog-isqd3s5d7q-uw.a.run.app \
+          --set-secrets=KEYSTATIC_GITHUB_CLIENT_ID=keystatic-github-client-id:latest,KEYSTATIC_GITHUB_CLIENT_SECRET=keystatic-github-client-secret:latest,KEYSTATIC_SECRET=keystatic-secret:latest \
+          "$${extra[@]}"
 
 images:
   - ${_REGION}-docker.pkg.dev/$PROJECT_ID/${_REPOSITORY}/${_BLOG_SERVICE}:$BUILD_ID

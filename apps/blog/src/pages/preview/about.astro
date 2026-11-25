@@ -1,0 +1,17 @@
+---
+import AboutPage from '@components/AboutPage.astro';
+import SanityBody from '@components/SanityBody.astro';
+import SanityPreview from '@components/SanityPreview';
+import { getSanityAbout, sanityImageUrl, usesSanity } from '@lib/sanity';
+import { hasPreviewCookie, previewHeaders } from '@lib/sanity-preview';
+
+if (!usesSanity()) return new Response(null, { status: 404, headers: previewHeaders });
+if (!hasPreviewCookie(Astro.cookies)) return new Response('Open Preview from Studio.', { status: 401, headers: previewHeaders });
+const page = await getSanityAbout(true, Astro.url.origin);
+if (!page) return new Response('Page not found.', { status: 404, headers: previewHeaders });
+for (const [key, value] of Object.entries(previewHeaders)) Astro.response.headers.set(key, value);
+---
+<AboutPage title={page.title} description={page.description} portraitAlt={page.portraitAlt ?? ''} imageUrl={sanityImageUrl(page.portrait)} preview>
+  <SanityBody blocks={page.body ?? []} />
+  <SanityPreview client:only="react" />
+</AboutPage>

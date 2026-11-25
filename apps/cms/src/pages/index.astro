@@ -1,5 +1,6 @@
 ---
 export const prerender = false;
+if (import.meta.env.PUBLIC_SANITY_PROJECT_ID) return Astro.redirect('/studio/');
 ---
 
 <!doctype html>

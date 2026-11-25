@@ -1,6 +1,7 @@
 ---
 import PostLayout from '@layouts/PostLayout.astro';
-import { getPostRedirect, getPublishedPost, isLivePost } from '@lib/posts';
+import SanityBody from '@components/SanityBody.astro';
+import { getPostRedirect, getPublishedPost, isLivePost, isSanityPost } from '@lib/posts';
 import { render } from 'astro:content';
 
 const id = Astro.params.id;
@@ -15,9 +16,10 @@ if (!post) {
 }
 
 const live = isLivePost(post);
-const Content = live ? undefined : (await render(post)).Content;
+const sanity = isSanityPost(post);
+const Content = live || sanity ? undefined : (await render(post)).Content;
 ---
 
 <PostLayout post={post}>
-  {live ? <Fragment set:html={post.liveHtml} /> : Content && <Content postTitle={post.data.title} />}
+  {sanity ? <SanityBody blocks={post.blocks} /> : live ? <Fragment set:html={post.liveHtml} /> : Content && <Content postTitle={post.data.title} />}
 </PostLayout>

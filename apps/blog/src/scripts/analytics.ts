@@ -613,3 +613,5 @@ if (hasPrivacySignal()) {
 } else if (readConsent() === null) {
   showBanner();
 }
+
+export {};

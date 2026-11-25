@@ -3,6 +3,7 @@ import { Firestore } from '@google-cloud/firestore';
 import { normalizePostTitle } from '../../../../shared/post-title';
 import { normalizeSavedPostHtml } from './post-headings';
 import { getVideoPoster } from './video';
+import { getSanityPosts, usesSanity, type SanityBlogPost } from './sanity';
 
 export type StaticPost = CollectionEntry<'posts'>;
 
@@ -24,7 +25,7 @@ export type LivePost = {
   source: 'live';
 };
 
-export type Post = StaticPost | LivePost;
+export type Post = StaticPost | LivePost | SanityBlogPost;
 
 const postRedirects = new Map([
   ['what-s-a-product-team', 'the-planck-product-team'],
@@ -137,6 +138,12 @@ export function isPostPublished(post: Post, now = new Date()) {
 }
 
 export async function getPublishedPosts() {
+  if (usesSanity()) {
+    const posts = await getSanityPosts();
+    return posts.filter(post => !getPostRedirect(post.id) && isPostPublished(post))
+      .sort((a, b) => b.data.publishedOn.getTime() - a.data.publishedOn.getTime());
+  }
+
   const [repositoryPosts, livePosts] = await Promise.all([
     getCollection('posts'),
     getLivePosts(),
@@ -158,6 +165,10 @@ export async function getPublishedPost(id: string) {
 
 export function isLivePost(post: Post): post is LivePost {
   return 'source' in post && post.source === 'live';
+}
+
+export function isSanityPost(post: Post): post is SanityBlogPost {
+  return 'source' in post && post.source === 'sanity';
 }
 
 export function getPostHref(post: Post) {

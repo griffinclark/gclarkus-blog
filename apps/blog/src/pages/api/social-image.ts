@@ -1,5 +1,7 @@
 import type { APIRoute } from 'astro';
 import sharp from 'sharp';
+import { isSanityImageHost } from '@lib/sanity';
+import { SITE } from '@lib/site';
 
 export const prerender = false;
 
@@ -8,7 +10,7 @@ const socialImageCache = new Map<string, Promise<Buffer>>();
 
 function isTrustedImage(source: URL, requestUrl: URL) {
   if (source.protocol !== 'https:' && source.protocol !== 'http:') return false;
-  if (source.origin === requestUrl.origin) {
+  if (source.origin === requestUrl.origin || source.origin === SITE.url) {
     return (
       source.pathname.startsWith('/images/posts/') ||
       source.pathname.startsWith('/api/content-images/')
@@ -17,6 +19,7 @@ function isTrustedImage(source: URL, requestUrl: URL) {
 
   const hostname = source.hostname.toLowerCase();
   return (
+    isSanityImageHost(source) ||
     hostname === 'cdn.loom.com' ||
     hostname === 'i.ytimg.com' ||
     hostname === 'vumbnail.com' ||

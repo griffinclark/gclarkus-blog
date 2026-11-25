@@ -1,5 +1,6 @@
 import { OAuth2Client } from 'google-auth-library';
 import type { APIRoute } from 'astro';
+import { usesSanity } from '@lib/sanity';
 import {
   LiveContentInputError,
   syncLiveContent,
@@ -48,6 +49,7 @@ async function isAuthorized(request: Request) {
 }
 
 export const POST: APIRoute = async ({ request }) => {
+  if (usesSanity()) return json(410, { error: 'Publish this post from Sanity Studio.' });
   if (!(await isAuthorized(request))) {
     return json(401, { error: 'Unauthorized.' });
   }

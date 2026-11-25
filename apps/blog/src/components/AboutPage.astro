@@ -1,0 +1,48 @@
+---
+import { Image } from 'astro:assets';
+import BaseLayout from '@layouts/BaseLayout.astro';
+import portrait from '../assets/portrait.jpg';
+
+interface Props {
+  title: string;
+  description?: string;
+  portraitAlt: string;
+  imageUrl?: string;
+  preview?: boolean;
+}
+
+const { title, description, portraitAlt, imageUrl, preview } = Astro.props;
+---
+<BaseLayout
+  title="About"
+  description={description}
+  preview={preview}
+>
+  <article class="content-page">
+    <header class="page-intro">
+      <p class="eyebrow">About</p>
+      <h1>{title}</h1>
+    </header>
+
+    <div class="about-layout">
+      <figure class="about-portrait">
+        {imageUrl ? <img src={imageUrl} alt={portraitAlt} loading="eager" /> : (
+          <Image
+            src={portrait}
+            alt={portraitAlt}
+            widths={[320, 480, 640, 957]}
+            sizes="(max-width: 820px) calc(100vw - 36px), 340px"
+            format="webp"
+            quality={85}
+            loading="eager"
+            fetchpriority="high"
+          />
+        )}
+      </figure>
+
+      <div class="prose">
+        <slot />
+      </div>
+    </div>
+  </article>
+</BaseLayout>

@@ -1,0 +1,5 @@
+---
+import { safeContentUrl } from '@lib/sanity';
+const href = safeContentUrl(Astro.props.node.markDef?.href, 'link');
+---
+{href ? <a href={href}><slot /></a> : <slot />}
