@@ -1,20 +1,24 @@
 # gclark.us
 
 Griffin Clark's personal publishing monorepo, built with Astro 7 and edited
-through Keystatic.
+through Sanity Studio.
 
 ## Workspace layout
 
 ```text
 apps/
-├── blog/   Public Astro site with live CMS content overlays
-└── cms/    Authenticated Astro + Keystatic writing desk
+├── blog/   Public Astro site backed by Sanity Content Lake
+└── cms/    Sanity Studio and authenticated readership analytics
 ```
 
-The blog owns the Markdown posts and uploaded images. The CMS edits those files
-through GitHub. Published saves are also rendered into a small Firestore overlay
-so readers see them immediately; the repository copy remains the durable source
-of truth and the fallback if live content is unavailable.
+Sanity owns posts, drafts, and the About page. Studio autosaves drafts; only an
+explicit Publish changes the public site. Astro reads the published perspective
+on each request. Signed previews read drafts, require a short-lived private
+cookie, and disable indexing, caching, and readership analytics.
+
+The original Markdown, image files, and Firestore overlay remain available for
+rollback. Existing image URLs retain their storage and bytes; new uploads use
+Sanity assets. See [the migration runbook](scripts/SANITY-MIGRATION.md).
 
 ## Local development
 
@@ -31,11 +35,14 @@ npm run dev
 ```
 
 - Blog: <http://127.0.0.1:4321>
-- Blog: <http://127.0.0.1:4322/>
+- Studio: <http://127.0.0.1:4322/studio/>
 
-The writing desk uses the same GitHub-backed workflow locally and in
-production. This keeps CMS writes scoped to `apps/blog` and makes local tests
-match production behavior.
+Set `PUBLIC_SANITY_PROJECT_ID` and `PUBLIC_SANITY_DATASET` when building the CMS.
+Set `PUBLIC_SANITY_PREVIEW_ORIGIN` to the local blog origin for local previews.
+The blog runtime needs `SANITY_PROJECT_ID`, `SANITY_DATASET`, and a private
+`SANITY_READ_TOKEN` with the Viewer role. Never expose the reader token in a
+public environment variable or browser bundle. Without a project ID, the apps
+retain the original GitHub-backed workflow for rollback.
 
 ## Checks
 
@@ -48,19 +55,17 @@ npm run build
 
 Google Cloud Build creates and deploys two Cloud Run services:
 
-- `gclarkus-blog` serves the pre-rendered public site at `https://gclark.us`.
-- `gclarkus-cms` serves the blog at `https://cms.gclark.us/`.
+- `gclarkus-blog` serves the public Astro site at `https://gclark.us`.
+- `gclarkus-cms` serves Sanity Studio at `https://cms.gclark.us/studio/`.
 
-Saving a post in the production writing desk commits Markdown or images to this
-repository. Once GitHub confirms the commit, the CMS sends the saved post to the
-blog with a short-lived Google-signed identity token. The blog verifies the CMS
-service identity, stores the rendered post and any new images in Firestore, and
-serves that version on the next request (with an in-process cache of less than
-one second).
+The GitHub repository variables `SANITY_PROJECT_ID` and `SANITY_DATASET` select
+the production content source. The dedicated runtime reader token is stored in
+Google Secret Manager as `sanity-blog-reader`. Sanity CORS must allow the exact
+Studio and blog origins with credentials for authentication and previews.
 
-A GitHub Actions workflow still submits a Cloud Build that rebuilds both services,
-so the live overlay is a fast publishing path rather than a replacement for the
-repository deployment. GitHub authenticates through repository- and branch-scoped
+A GitHub Actions workflow submits a Cloud Build that rebuilds both services
+when application code changes. Publishing content does not require a deployment.
+GitHub authenticates through repository- and branch-scoped
 Workload Identity Federation, so it holds no long-lived Google Cloud key.
 
 The CMS expects these production values:
@@ -75,13 +80,14 @@ KEYSTATIC_GITHUB_CLIENT_SECRET=...
 KEYSTATIC_SECRET=...
 ```
 
-The three private values are stored in Google Secret Manager. The GitHub App
+These legacy GitHub settings remain for analytics dashboard authentication and
+rollback. The private values are stored in Google Secret Manager. The GitHub App
 slug is public and passed to the CMS image as a Cloud Build substitution. Both
 Cloud Run services scale to zero when idle. Each service has a dedicated runtime
 identity: the CMS can read analytics and the three Keystatic secrets, while the
-blog owns Firestore writes. The instant publishing request crosses that boundary
-with an expiring identity token rather than granting the CMS broader database
-access. Cloud Build also runs as a dedicated deployment identity instead of the
+blog owns Firestore writes and reads its Sanity secret. The old instant
+publishing endpoint returns 410 while Sanity is active. Cloud Build runs as a
+dedicated deployment identity instead of the
 project's default Editor service account.
 
 ## Subscriber profiles
@@ -119,9 +125,8 @@ Run a private report with:
 npm run analytics -- --days=30
 ```
 
-The authenticated CMS also includes a polished dashboard at
-`https://cms.gclark.us/analytics`, plus a post-specific Analytics modal beside
-Save in each Keystatic post editor.
+The authenticated CMS includes a dashboard at `https://cms.gclark.us/analytics`,
+linked from Studio's Analytics tool. It retains the owner's GitHub login.
 
 Metric definitions, collection names, retention, and privacy boundaries are
 documented in [`apps/blog/ANALYTICS.md`](apps/blog/ANALYTICS.md).

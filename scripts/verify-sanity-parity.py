@@ -1,4 +1,5 @@
 import hashlib
+import base64
 import http.cookiejar
 import json
 import re
@@ -14,7 +15,12 @@ from pathlib import Path
 from bs4 import BeautifulSoup
 
 snapshot, candidate = sys.argv[1:3]
+record_baseline = "--record-baseline" in sys.argv[3:]
+use_baseline = "--use-baseline" in sys.argv[3:]
 snapshot = Path(snapshot)
+baseline_dir = snapshot / "public-baseline"
+if record_baseline:
+    baseline_dir.mkdir(mode=0o700, exist_ok=True)
 baseline = "https://gclark.us"
 inventory = json.loads((snapshot / "inventory.json").read_text())
 documents = json.loads((snapshot / "documents.json").read_text())
@@ -27,12 +33,20 @@ class NoRedirect(urllib.request.HTTPRedirectHandler):
 
 
 def get(origin, path, opener=None):
+    saved = baseline_dir / (hashlib.sha256(path.encode()).hexdigest() + ".json")
+    if origin == baseline and use_baseline:
+        response = json.loads(saved.read_text())
+        return response["status"], response["headers"], base64.b64decode(response["body"])
     handler = opener or urllib.request.build_opener(NoRedirect)
     try:
         with handler.open(origin + path, timeout=20) as response:
-            return response.status, response.headers, response.read()
+            result = response.status, response.headers, response.read()
     except urllib.error.HTTPError as error:
-        return error.code, error.headers, error.read()
+        result = error.code, error.headers, error.read()
+    if origin == baseline and record_baseline:
+        saved.write_text(json.dumps({"path": path, "status": result[0], "headers": dict(result[1]),
+                                     "body": base64.b64encode(result[2]).decode()}))
+    return result
 
 
 def verify(condition, name):
