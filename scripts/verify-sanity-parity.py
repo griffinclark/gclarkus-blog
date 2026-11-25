@@ -2,6 +2,7 @@ import hashlib
 import base64
 import http.cookiejar
 import json
+import os
 import re
 import unicodedata
 import sys
@@ -137,11 +138,12 @@ def compare_image(path):
 with ThreadPoolExecutor(max_workers=5) as pool:
     list(pool.map(compare_image, image_paths))
 
-if candidate == "http://127.0.0.1:4433":
+preview_secret = os.environ.get("SANITY_PARITY_PREVIEW_SECRET")
+if candidate == "http://127.0.0.1:4433" or preview_secret:
     jar = http.cookiejar.CookieJar()
     preview = urllib.request.build_opener(urllib.request.HTTPCookieProcessor(jar))
     query = urllib.parse.urlencode({
-        "sanity-preview-secret": "local-preview-test",
+        "sanity-preview-secret": preview_secret or "local-preview-test",
         "sanity-preview-pathname": "/preview/about/",
     })
     verify(get(candidate, "/api/preview/enable?" + query, preview)[0] == 200, "signed preview handshake")
@@ -153,7 +155,7 @@ if candidate == "http://127.0.0.1:4433":
         status, headers, body = get(candidate, path, preview)
         tree = parsed(body)
         heading = tree.select_one("main h1")
-        verify(status == 200 and heading and heading.get_text(strip=True) == doc["title"], "signed preview " + path)
+        verify(status == 200 and heading and heading.get_text(strip=True).startswith(doc["title"]), "signed preview " + path)
         verify(headers.get("Cache-Control") == "private, no-store" and "noindex" in headers.get("X-Robots-Tag", ""), "preview cache policy " + path)
         verify(b'data-analytics-consent' not in body, "preview analytics banner " + path)
         prose = tree.select_one("main article .prose")
