@@ -37,10 +37,17 @@ jobs:
         env:
           SANITY_PROJECT_ID: ${{ vars.SANITY_PROJECT_ID }}
           SANITY_DATASET: ${{ vars.SANITY_DATASET }}
-        run: >-
-          gcloud builds submit
-          --project=gclarkus-blog
-          --config=cloudbuild.yaml
-          --gcs-source-staging-dir=gs://gclarkus-blog_cloudbuild/source
-          --substitutions="_KEYSTATIC_GITHUB_APP_SLUG=griffinclark-keystatic,_SANITY_PROJECT_ID=$SANITY_PROJECT_ID,_SANITY_DATASET=$SANITY_DATASET"
-          .
+          DEPLOY_TAG: ${{ vars.DEPLOY_TAG }}
+        run: |
+          preview_origin=https://gclark.us
+          studio_url=https://cms.gclark.us/studio
+          if [[ -n "$DEPLOY_TAG" ]]; then
+            preview_origin="https://$DEPLOY_TAG---gclarkus-blog-isqd3s5d7q-uw.a.run.app"
+            studio_url="https://$DEPLOY_TAG---gclarkus-cms-isqd3s5d7q-uw.a.run.app/studio"
+          fi
+          gcloud builds submit \
+            --project=gclarkus-blog \
+            --config=cloudbuild.yaml \
+            --gcs-source-staging-dir=gs://gclarkus-blog_cloudbuild/source \
+            --substitutions="_KEYSTATIC_GITHUB_APP_SLUG=griffinclark-keystatic,_SANITY_PROJECT_ID=$SANITY_PROJECT_ID,_SANITY_DATASET=$SANITY_DATASET,_DEPLOY_TAG=$DEPLOY_TAG,_SANITY_PREVIEW_ORIGIN=$preview_origin,_SANITY_STUDIO_URL=$studio_url" \
+            .

@@ -103,7 +103,7 @@ function mapPost(doc: SanityPost, preview: boolean) {
       video: safeContentUrl(doc.videoUrl),
       cover: sanityImageUrl(doc.cover) ?? safeContentUrl(doc.legacyCover),
     },
-    body: bodyText(blocks),
+    body: bodyText(stegaClean(blocks)),
     blocks,
     source: 'sanity' as const,
   };

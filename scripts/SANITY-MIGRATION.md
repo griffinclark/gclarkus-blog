@@ -51,6 +51,10 @@ still needs a test address that can receive the confirmation.
    and dataset substitutions, the candidate blog origin as
    `_SANITY_PREVIEW_ORIGIN`, and the candidate CMS origin plus `/studio` as
    `_SANITY_STUDIO_URL`. The tag keeps the candidate revisions at zero traffic.
+   To run this through the main deployment workflow, set repository variable
+   `DEPLOY_TAG=sanity-candidate` along with `SANITY_PROJECT_ID` and
+   `SANITY_DATASET` before merging. The workflow then builds the merged revision
+   and deploys both services without moving production traffic.
 5. Run `python3 scripts/verify-sanity-parity.py "$migration_state" "$candidate_blog"`
    with Beautiful Soup installed. In Chrome, verify real Studio login and a
    signed preview, test an explicit publish on a disposable post, then verify
@@ -59,9 +63,10 @@ still needs a test address that can receive the confirmation.
 6. Recheck Git and the overlay against the captured snapshot. Record the two
    existing Cloud Run traffic revisions as the rollback targets. Move traffic
    to the two tested candidate revisions by name and recheck the production
-   URLs. Set GitHub repository variables `SANITY_PROJECT_ID` and
-   `SANITY_DATASET` for subsequent deploys. Integrate the migration branch
-   with main after the pre-cutover checks pass. Preserve the Git and Firestore
+   URLs. Remove `DEPLOY_TAG` after acceptance, retaining `SANITY_PROJECT_ID` and
+   `SANITY_DATASET`. After confirming that the latest revisions are exactly the
+   tested revisions, use `update-traffic --to-latest` to restore the normal
+   deployment behavior for future releases. Preserve the Git and Firestore
    source snapshots and the old revisions for rollback.
 
 To rerun the local rehearsal, build the blog, start a Firestore emulator on

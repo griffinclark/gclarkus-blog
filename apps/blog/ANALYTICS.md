@@ -25,8 +25,10 @@ service runs in the browser.
   uses the 90% threshold.
 - **Click-through rate**: link clicks divided by views, with separate internal
   and outbound rates.
-- **Post subscriber conversion**: successful Buttondown handoffs attributed to
-  the most recently viewed post divided by that post's views.
+- **Post subscriber conversion**: saved reader profiles handed off to the native
+  Buttondown confirmation form, attributed to the most recently viewed post,
+  divided by that post's views. This measures handoffs; confirmed subscriptions
+  and email delivery are tracked by Buttondown.
 - **Summary coverage**: received page summaries divided by page views. This is
   shown beside time-based metrics because some browsers may not deliver an exit
   beacon.

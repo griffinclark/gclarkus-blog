@@ -11,6 +11,7 @@ import urllib.parse
 import urllib.request
 import xml.etree.ElementTree as ET
 from concurrent.futures import ThreadPoolExecutor
+from email.message import Message
 from pathlib import Path
 
 from bs4 import BeautifulSoup
@@ -37,7 +38,10 @@ def get(origin, path, opener=None):
     saved = baseline_dir / (hashlib.sha256(path.encode()).hexdigest() + ".json")
     if origin == baseline and use_baseline:
         response = json.loads(saved.read_text())
-        return response["status"], response["headers"], base64.b64decode(response["body"])
+        headers = Message()
+        for key, value in response["headers"].items():
+            headers[key] = value
+        return response["status"], headers, base64.b64decode(response["body"])
     handler = opener or urllib.request.build_opener(NoRedirect)
     try:
         with handler.open(origin + path, timeout=20) as response:

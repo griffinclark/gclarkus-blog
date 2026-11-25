@@ -21,16 +21,10 @@ const emailSubscribeUrl = 'https://buttondown.com/api/emails/embed-subscribe/gcl
     </p>
   </div>
   <div class="subscribe-card__actions">
-    <iframe
-      name="email-subscribe-response"
-      title="Email subscription response"
-      hidden
-    ></iframe>
     <form
       class="subscribe-card__form"
       action={emailSubscribeUrl}
       method="post"
-      target="email-subscribe-response"
       data-subscribe-form
     >
       <div class="subscribe-form__progress" aria-hidden="true">
@@ -135,29 +129,7 @@ const emailSubscribeUrl = 'https://buttondown.com/api/emails/embed-subscribe/gcl
           </div>
 
           <p class="subscribe-form__error" data-submit-error aria-live="polite" hidden></p>
-        </div>
-
-        <div
-          class="subscribe-form__success"
-          data-submit-success
-          role="status"
-          aria-live="polite"
-          tabindex="-1"
-          hidden
-        >
-          <span class="subscribe-form__success-mark" aria-hidden="true">
-            <svg viewBox="0 0 32 32" focusable="false">
-              <path d="m8 16.5 5.2 5.2L24.5 10.5"></path>
-            </svg>
-          </span>
-          <div>
-            <p class="subscribe-form__success-kicker">Subscription successful</p>
-            <strong>You’re on the list.</strong>
-            <p>
-              <span data-success-email></span> is subscribed. Check your inbox for a
-              confirmation email.
-            </p>
-          </div>
+          <p>You’ll finish confirming your subscription on the next page.</p>
         </div>
       </fieldset>
 
@@ -174,7 +146,6 @@ const emailSubscribeUrl = 'https://buttondown.com/api/emails/embed-subscribe/gcl
         class="subscribe-card__form subscribe-form__fallback"
         action={emailSubscribeUrl}
         method="post"
-        target="email-subscribe-response"
       >
         <label for="subscribe-email-fallback">Email address</label>
         <div class="subscribe-card__form-row">
@@ -233,9 +204,6 @@ const emailSubscribeUrl = 'https://buttondown.com/api/emails/embed-subscribe/gcl
     const selectedRole = form.querySelector<HTMLElement>('[data-selected-role]');
     const profileError = form.querySelector<HTMLElement>('[data-profile-error]');
     const submitError = form.querySelector<HTMLElement>('[data-submit-error]');
-    const submitSuccess = form.querySelector<HTMLElement>('[data-submit-success]');
-    const successEmail = form.querySelector<HTMLElement>('[data-success-email]');
-    const emailEntry = form.querySelectorAll<HTMLElement>('[data-email-entry]');
     const progressSteps = form.querySelectorAll<HTMLElement>('[data-progress-step]');
     const roleInputs = form.querySelectorAll<HTMLInputElement>('input[name="subscriberType"]');
 
@@ -251,9 +219,7 @@ const emailSubscribeUrl = 'https://buttondown.com/api/emails/embed-subscribe/gcl
       !otherInput ||
       !selectedRole ||
       !profileError ||
-      !submitError ||
-      !submitSuccess ||
-      !successEmail
+      !submitError
     ) {
       return;
     }
@@ -334,26 +300,9 @@ const emailSubscribeUrl = 'https://buttondown.com/api/emails/embed-subscribe/gcl
       selectedProfile()?.focus();
     });
 
-    const showSuccess = (email: string) => {
-      emailInput.disabled = true;
-      previousButton.disabled = true;
-      stepStatus.textContent = 'Complete · Subscription successful';
-      progressSteps.forEach((progressStep) => {
-        progressStep.removeAttribute('data-active');
-        progressStep.setAttribute('data-complete', '');
-      });
-      successEmail.textContent = email;
-      emailEntry.forEach((element) => {
-        element.hidden = true;
-      });
-      submitSuccess.hidden = false;
-      form.dataset.state = 'success';
-      form.removeAttribute('aria-busy');
-      submitSuccess.focus({ preventScroll: true });
-    };
-
     form.addEventListener('submit', async (event) => {
       event.preventDefault();
+      if (form.getAttribute('aria-busy') === 'true') return;
       const profile = selectedProfile();
 
       if (!profile) {
@@ -372,12 +321,9 @@ const emailSubscribeUrl = 'https://buttondown.com/api/emails/embed-subscribe/gcl
       submitButton.textContent = 'Saving…';
       form.setAttribute('aria-busy', 'true');
       setError(submitError);
-      submitSuccess.hidden = true;
       emitAnalytics('subscribe_submit', {
         subscriberType: profile.value,
       }, true);
-
-      let failureStage = 'profile_save';
 
       try {
         const response = await fetch('/api/subscribers', {
@@ -393,34 +339,15 @@ const emailSubscribeUrl = 'https://buttondown.com/api/emails/embed-subscribe/gcl
 
         if (!response.ok) throw new Error('Subscriber profile could not be saved.');
 
-        failureStage = 'delivery';
-        const deliveryResponse = await fetch(form.action, {
-          method: 'POST',
-          headers: {
-            Accept: 'application/json',
-          },
-          body: new URLSearchParams({
-            email: emailInput.value.trim(),
-            embed: '1',
-          }),
-        });
-
-        if (!deliveryResponse.ok) {
-          throw new Error('Email subscription could not be created.');
-        }
-
         emitAnalytics('subscribe_saved', {
           subscriberType: profile.value,
         }, true);
-        showSuccess(emailInput.value.trim());
+        submitButton.textContent = 'Opening confirmation…';
+        // Buttondown requires a native form response for validation and CAPTCHA.
+        HTMLFormElement.prototype.submit.call(form);
       } catch {
-        emitAnalytics('subscribe_error', { stage: failureStage }, true);
-        setError(
-          submitError,
-          failureStage === 'delivery'
-            ? 'I couldn’t add that address yet. It may already be subscribed.'
-            : 'I couldn’t save that yet. Please try again.',
-        );
+        emitAnalytics('subscribe_error', { stage: 'profile_save' }, true);
+        setError(submitError, 'I couldn’t save that yet. Please try again.');
         submitButton.disabled = false;
         submitButton.textContent = originalButtonText;
         form.removeAttribute('aria-busy');

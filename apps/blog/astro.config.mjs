@@ -9,6 +9,17 @@ export default defineConfig({
   site: 'https://gclark.us',
   output: 'server',
   adapter: node({ mode: 'middleware' }),
+  security: {
+    allowedDomains: [
+      ...[
+        'gclark.us',
+        'gclarkus-blog-isqd3s5d7q-uw.a.run.app',
+        'sanity-candidate---gclarkus-blog-isqd3s5d7q-uw.a.run.app',
+      ].map(hostname => ({ protocol: 'https', hostname })),
+      { hostname: '127.0.0.1' },
+      { hostname: 'localhost' },
+    ],
+  },
   integrations: [
     markdoc(),
     react(),
