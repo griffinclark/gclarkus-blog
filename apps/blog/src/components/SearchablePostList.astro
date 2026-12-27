@@ -1,5 +1,5 @@
 ---
-import PostCard from '@components/PostCard.astro';
+import PostRow from '@components/PostRow.astro';
 import type { Post } from '@lib/posts';
 
 interface Props {
@@ -20,41 +20,36 @@ const searchPosts = posts.map((post) => ({
   {posts.length > 0 ? (
     <>
       <div class="post-directory__search">
-        <div class="post-directory__label-row">
-          <label id="post-directory-title" for="post-directory-input">Search the archive</label>
-          <span aria-hidden="true">Press / to focus</span>
-        </div>
-        <div class="post-directory__input-row">
-          <span class="post-directory__search-icon" aria-hidden="true"></span>
+        <label id="post-directory-title" for="post-directory-input">Search by title, topic, or phrase</label>
+        <div class="search-field">
           <input
             id="post-directory-input"
             type="search"
-            placeholder="Title, topic, or phrase…"
             autocomplete="off"
             aria-describedby="post-directory-summary"
             data-directory-input
           />
           <button type="button" data-directory-clear hidden>Clear</button>
         </div>
-        <p id="post-directory-summary" aria-live="polite" data-directory-summary>
+        <p class="search-summary" id="post-directory-summary" aria-live="polite" data-directory-summary>
           Showing all {posts.length} {posts.length === 1 ? 'post' : 'posts'}, newest first.
         </p>
       </div>
 
-      <ol class="post-directory__list" data-directory-list>
-        {posts.map((post, index) => (
+      <ol class="post-list" data-directory-list>
+        {posts.map((post) => (
           <li data-directory-post={post.id}>
-            <PostCard post={post} index={index} />
+            <PostRow post={post} detail />
           </li>
         ))}
       </ol>
 
-      <p class="post-directory__empty" data-directory-empty hidden>
-        No notes match that search. Try a shorter phrase or a different topic.
+      <p class="empty-state" data-directory-empty hidden>
+        No posts match that search. Try a shorter phrase or a different topic.
       </p>
     </>
   ) : (
-    <p class="empty-state">The first note is taking shape.</p>
+    <p class="empty-state">No posts yet.</p>
   )}
 </section>
 

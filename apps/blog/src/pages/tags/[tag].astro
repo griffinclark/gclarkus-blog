@@ -1,5 +1,5 @@
 ---
-import PostCard from '@components/PostCard.astro';
+import PostRow from '@components/PostRow.astro';
 import BaseLayout from '@layouts/BaseLayout.astro';
 import { getAllTags, getPublishedPosts, slugifyTag } from '@lib/posts';
 
@@ -19,13 +19,12 @@ const posts = allPosts.filter((post) =>
 ---
 
 <BaseLayout title={name} description={`Writing filed under ${name}.`}>
-  <header class="page-intro">
-    <p class="eyebrow">Topic</p>
+  <header class="page-head">
     <h1>{name}</h1>
-    <p>{posts.length} {posts.length === 1 ? 'post' : 'posts'} filed here.</p>
+    <p class="page-head__deck">{posts.length} {posts.length === 1 ? 'post' : 'posts'} on this topic. <a href="/posts/">See all writing</a></p>
   </header>
 
-  <section class="archive" aria-label={`Posts tagged ${name}`}>
-    {posts.map((post, index) => <PostCard post={post} index={index} />)}
-  </section>
+  <ul class="post-list" aria-label={`Posts tagged ${name}`}>
+    {posts.map((post) => <li><PostRow post={post} detail /></li>)}
+  </ul>
 </BaseLayout>

@@ -3,15 +3,17 @@ import PostLayout from '@layouts/PostLayout.astro';
 import SanityBody from '@components/SanityBody.astro';
 import SanityPreview from '@components/SanityPreview';
 import { getSanityPostPreview, usesSanity } from '@lib/sanity';
+import { getPublishedPosts } from '@lib/posts';
 import { hasPreviewCookie, previewHeaders } from '@lib/sanity-preview';
 
 if (!usesSanity()) return new Response(null, { status: 404, headers: previewHeaders });
 if (!hasPreviewCookie(Astro.cookies)) return new Response('Open Preview from Studio.', { status: 401, headers: previewHeaders });
 const post = await getSanityPostPreview(Astro.params.id ?? '', Astro.url.origin);
 if (!post) return new Response('Post not found.', { status: 404, headers: previewHeaders });
+const posts = await getPublishedPosts();
 for (const [key, value] of Object.entries(previewHeaders)) Astro.response.headers.set(key, value);
 ---
-<PostLayout post={post} preview>
+<PostLayout post={post} posts={posts} preview>
   <SanityBody blocks={post.blocks} />
   <SanityPreview client:only="react" />
 </PostLayout>

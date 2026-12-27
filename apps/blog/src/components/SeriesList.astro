@@ -1,0 +1,42 @@
+---
+import type { Post } from '@lib/posts';
+import { getPostHref } from '@lib/posts';
+import { parseSeriesTitle } from '@lib/series';
+
+interface Props {
+  name: string;
+  posts: Post[];
+  currentId: string;
+}
+
+const { name, posts, currentId } = Astro.props;
+const parts = posts
+  .flatMap((post) => {
+    const series = parseSeriesTitle(post.data.title);
+    return series?.name === name ? [{ post, series }] : [];
+  })
+  .sort((a, b) => a.series.part - b.series.part);
+---
+
+{parts.length > 1 && (
+  <section class="series" id="series" aria-labelledby="series-title">
+    <h2 id="series-title">{name}</h2>
+    <ol>
+      {parts.map(({ post, series }) => (
+        <li>
+          <a href={getPostHref(post)} aria-current={post.id === currentId ? 'page' : undefined}>
+            <b>{series.part}</b>
+            <span>{series.title}</span>
+            {post.id === currentId ? (
+              <i>You are here</i>
+            ) : (
+              <time datetime={post.data.publishedOn.toISOString()}>
+                {post.data.publishedOn.toLocaleDateString('en-US', { month: 'short', day: 'numeric', timeZone: 'UTC' })}
+              </time>
+            )}
+          </a>
+        </li>
+      ))}
+    </ol>
+  </section>
+)}

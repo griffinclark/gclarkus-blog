@@ -1,64 +1,36 @@
 ---
+import { SITE } from '@lib/site';
+
+interface Props {
+  home?: boolean;
+}
+
+const { home = false } = Astro.props;
 const currentPath = Astro.url.pathname;
 const links = [
-  { href: '/posts/', label: 'Writing' },
+  ...(home ? [] : [{ href: '/posts/', label: 'Writing' }]),
   { href: '/about/', label: 'About' },
-  { href: '/search/', label: 'Search', search: true },
-  { href: '/subscribe/', label: 'Subscribe', action: true },
+  { href: '/search/', label: 'Search' },
+  { href: '/subscribe/', label: 'Subscribe', accent: true },
 ];
 ---
 
 <header class="site-header">
-  <a class="wordmark" href="/" aria-label="Griffin Clark, home">
-    <span class="wordmark__mark" aria-hidden="true">
-      <img
-        class="wordmark__crest"
-        src="/brand/griffin-crest.png"
-        alt=""
-        width="1254"
-        height="1254"
-        decoding="async"
-        fetchpriority="high"
-      />
-    </span>
-    <span class="wordmark__copy">
-      <strong>Griffin Clark</strong>
-      <small>coding agents / systems / practice</small>
-    </span>
-  </a>
-
+  {home ? (
+    <>
+      <h1>{SITE.author}</h1>
+      <p class="site-header__intro">{SITE.description}</p>
+    </>
+  ) : (
+    <a class="site-header__name" href="/">{SITE.author}</a>
+  )}
   <nav aria-label="Main navigation">
     {links.map((link) => (
       <a
-        class:list={{ 'nav-action': link.action }}
+        class:list={{ accent: link.accent }}
         href={link.href}
         aria-current={currentPath.startsWith(link.href) ? 'page' : undefined}
-      >
-        {link.search && <span class="nav-search-icon" aria-hidden="true"></span>}
-        {link.label}
-      </a>
+      >{link.label}</a>
     ))}
-    <button class="theme-toggle" type="button" aria-label="Toggle color theme">
-      <span class="theme-toggle__sun" aria-hidden="true">Dark</span>
-      <span class="theme-toggle__moon" aria-hidden="true">Light</span>
-    </button>
   </nav>
 </header>
-
-<script>
-  const toggle = document.querySelector<HTMLButtonElement>('.theme-toggle');
-
-  toggle?.addEventListener('click', () => {
-    const root = document.documentElement;
-    const next = root.dataset.theme === 'dark' ? 'light' : 'dark';
-    root.dataset.theme = next;
-    localStorage.setItem('theme', next);
-    document.querySelector('meta[name="theme-color"]')?.setAttribute(
-      'content',
-      next === 'dark' ? '#101211' : '#dfe0dd',
-    );
-    document.dispatchEvent(new CustomEvent('gc:analytics', {
-      detail: { name: 'theme_change', properties: { theme: next } },
-    }));
-  });
-</script>

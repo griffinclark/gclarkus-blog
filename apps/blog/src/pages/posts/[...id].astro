@@ -1,14 +1,15 @@
 ---
 import PostLayout from '@layouts/PostLayout.astro';
 import SanityBody from '@components/SanityBody.astro';
-import { getPostRedirect, getPublishedPost, isLivePost, isSanityPost } from '@lib/posts';
+import { getPostRedirect, getPublishedPosts, isLivePost, isSanityPost } from '@lib/posts';
 import { render } from 'astro:content';
 
 const id = Astro.params.id;
 const redirect = id ? getPostRedirect(id) : undefined;
 if (redirect) return Astro.redirect(`/posts/${redirect}/`, 301);
 
-const post = id ? await getPublishedPost(id) : undefined;
+const posts = await getPublishedPosts();
+const post = posts.find((item) => item.id === id);
 
 if (!post) {
   Astro.response.status = 404;
@@ -20,6 +21,6 @@ const sanity = isSanityPost(post);
 const Content = live || sanity ? undefined : (await render(post)).Content;
 ---
 
-<PostLayout post={post}>
+<PostLayout post={post} posts={posts}>
   {sanity ? <SanityBody blocks={post.blocks} /> : live ? <Fragment set:html={post.liveHtml} /> : Content && <Content postTitle={post.data.title} />}
 </PostLayout>

@@ -1,16 +1,20 @@
 ---
 import BaseLayout from './BaseLayout.astro';
+import SeriesList from '@components/SeriesList.astro';
 import VideoEmbed from '@components/VideoEmbed.astro';
 import type { Post } from '@lib/posts';
-import { getPostCover, getReadingTime, slugifyTag } from '@lib/posts';
+import { getPostCover, getPostHref, getReadingTime, slugifyTag } from '@lib/posts';
+import { parseSeriesTitle } from '@lib/series';
 import { resolveVideo, videoProviderLabel } from '@lib/video';
 
 interface Props {
   post: Post;
+  /** Every published post, newest first. Used for the series list and "Read next". */
+  posts?: Post[];
   preview?: boolean;
 }
 
-const { post, preview } = Astro.props;
+const { post, posts = [], preview } = Astro.props;
 const published = post.data.publishedOn.toLocaleDateString('en-US', {
   month: 'long',
   day: 'numeric',
@@ -21,6 +25,14 @@ const videoUrl = post.data.video;
 const video = resolveVideo(videoUrl);
 const cover = await getPostCover(post);
 const readingTime = getReadingTime(post.body);
+const series = parseSeriesTitle(post.data.title);
+const seriesParts = series
+  ? posts.filter((item) => parseSeriesTitle(item.data.title)?.name === series.name)
+  : [];
+const nextPart = seriesParts.find(
+  (item) => parseSeriesTitle(item.data.title)?.part === (series?.part ?? 0) + 1,
+);
+const next = nextPart ?? posts.find((item) => item.id !== post.id);
 ---
 
 <BaseLayout
@@ -32,45 +44,29 @@ const readingTime = getReadingTime(post.body);
   postSlug={post.id}
   preview={preview}
 >
-  <article class="post" data-pagefind-body>
-    <header class:list={['post__header', { 'post__header--video': videoUrl }]}>
-      <a class="back-link" href="/posts/" data-pagefind-ignore>← All writing</a>
-      {videoUrl && (
-        <p class="post__format">
-          <span aria-hidden="true">▶</span>
-          Video dispatch · {videoProviderLabel(video.provider)}
-        </p>
-      )}
-      <div class="post__meta">
-        <time
-          datetime={post.data.publishedOn.toISOString()}
-          data-pagefind-meta="published"
-        >
-          {published}
-        </time>
-        <span aria-hidden="true">/</span>
-        <span>{videoUrl ? 'Video + notes' : `${readingTime} min read`}</span>
-      </div>
-      <h1 data-pagefind-meta="title">{post.data.title}</h1>
-      <p class="post__deck">{post.data.description}</p>
-      <ul class="tag-list" aria-label="Tags">
-        {post.data.tags.map((tag) => (
-          <li><a href={`/tags/${slugifyTag(tag)}/`}>{tag}</a></li>
-        ))}
-      </ul>
+  <article class="post">
+    <header class="page-head">
+      <h1>{series?.title ?? post.data.title}</h1>
+      <p class="page-head__deck">{post.data.description}</p>
+      <p class="meta">
+        <time datetime={post.data.publishedOn.toISOString()}>{published}</time>
+        <span>{videoUrl ? 'Video and notes' : `${readingTime} min read`}</span>
+        {series && (
+          seriesParts.length > 1
+            ? <a href="#series">Part {series.part} of {series.name}</a>
+            : <span>Part {series.part} of {series.name}</span>
+        )}
+      </p>
     </header>
 
     {videoUrl ? (
-      <section class="post__lead-video" aria-label="Featured video">
-        <div class="post__lead-video-label" data-pagefind-ignore>
-          <span>Watch / {videoProviderLabel(video.provider)}</span>
-          {video.sourceUrl && (
-            <a href={video.sourceUrl} rel="noreferrer" target="_blank">
-              Open original ↗
-            </a>
-          )}
-        </div>
+      <section class="post__video" aria-label="Featured video">
         <VideoEmbed url={videoUrl} title={post.data.title} poster={cover} hero />
+        {video.sourceUrl && (
+          <a href={video.sourceUrl} rel="noreferrer" target="_blank">
+            Open on {videoProviderLabel(video.provider)}
+          </a>
+        )}
       </section>
     ) : (
       cover && <img class="post__cover" src={cover} alt="" />
@@ -80,9 +76,21 @@ const readingTime = getReadingTime(post.body);
       <slot />
     </div>
 
-    <footer class="post__end" data-pagefind-ignore>
-      <p>Thanks for reading.</p>
-      <a href="/subscribe/">Get future notes by email →</a>
+    <footer class="post__end">
+      {series && <SeriesList name={series.name} posts={posts} currentId={post.id} />}
+      <p>Thanks for reading. <a href="/subscribe/">Get new posts by email</a>.</p>
+      {next && (
+        <p class="post__next">
+          <span>Read next</span>
+          <a href={getPostHref(next)}>{parseSeriesTitle(next.data.title)?.title ?? next.data.title}</a>
+        </p>
+      )}
+      {post.data.tags.length > 0 && (
+        <p class="post__topics">
+          <span>Topics</span>
+          {post.data.tags.map((tag) => <a href={`/tags/${slugifyTag(tag)}/`}>{tag}</a>)}
+        </p>
+      )}
     </footer>
   </article>
 </BaseLayout>

@@ -158,11 +158,6 @@ export async function getPublishedPosts() {
     .sort((a, b) => b.data.publishedOn.getTime() - a.data.publishedOn.getTime());
 }
 
-export async function getPublishedPost(id: string) {
-  const posts = await getPublishedPosts();
-  return posts.find((post) => post.id === id);
-}
-
 export function isLivePost(post: Post): post is LivePost {
   return 'source' in post && post.source === 'live';
 }

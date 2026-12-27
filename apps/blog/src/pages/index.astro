@@ -1,91 +1,20 @@
 ---
-import FeaturedPost from '@components/FeaturedPost.astro';
-import PostCard from '@components/PostCard.astro';
-import SubscribeCard from '@components/SubscribeCard.astro';
+import PostRow from '@components/PostRow.astro';
 import BaseLayout from '@layouts/BaseLayout.astro';
-import { getAllTags, getPublishedPosts } from '@lib/posts';
+import { getPublishedPosts } from '@lib/posts';
 
+const HOME_POSTS = 12;
 const posts = await getPublishedPosts();
-const homepagePosts = posts.slice(0, 6);
-const featured = homepagePosts[0];
-const recent = homepagePosts.slice(1);
-const tags = getAllTags(posts);
 ---
 
-<BaseLayout>
-  <header class="home-intro home-intro--editorial">
-    <div class="home-intro__heading">
-      <p class="eyebrow">Field notes · Coding agents / systems / practice</p>
-      <h1>The systems <em>behind the agents.</em></h1>
-    </div>
-    <div class="home-intro__aside">
-      <p class="home-intro__lede">
-        I design the context, tools, skills, and philosophy that shape how coding agents work.
-      </p>
-      <ul class="home-index" aria-label="Primary subjects">
-        <li><span>01</span> Context</li>
-        <li><span>02</span> Tools</li>
-        <li><span>03</span> Skills</li>
-        <li><span>04</span> Philosophy</li>
-      </ul>
-    </div>
-  </header>
-
-  {featured ? (
-    <section class="featured-writing" aria-labelledby="latest-writing">
-      <div class="section-heading">
-        <h2 id="latest-writing">Latest / pinned</h2>
-        <span>Dispatch 01</span>
-      </div>
-      <FeaturedPost post={featured} />
-    </section>
+<BaseLayout home>
+  <h2>Writing</h2>
+  {posts.length > 0 ? (
+    <ul class="post-list">
+      {posts.slice(0, HOME_POSTS).map((post) => <li><PostRow post={post} /></li>)}
+    </ul>
   ) : (
-    <p class="empty-state">The first note is taking shape.</p>
+    <p class="empty-state">No posts yet.</p>
   )}
-
-  {recent.length > 0 && (
-    <section class="writing-section" aria-labelledby="recent-writing">
-      <div class="section-heading">
-        <h2 id="recent-writing">Recent notes</h2>
-        <span>{recent.length} more from the field log</span>
-      </div>
-
-      <div class="archive">
-        {recent.map((post, index) => <PostCard post={post} index={index + 1} />)}
-      </div>
-    </section>
-  )}
-
-  {posts.length > 0 && (
-    <div class="archive-more">
-      <a href="/posts/">
-        <span>
-          <small>Full archive / {String(posts.length).padStart(2, '0')}</small>
-          <strong>More writing</strong>
-        </span>
-        <span>Browse + search every post</span>
-        <b aria-hidden="true">→</b>
-      </a>
-    </div>
-  )}
-
-  <SubscribeCard class="home-subscribe" />
-
-  {tags.length > 0 && (
-    <section class="topics" aria-labelledby="topics-title">
-      <div class="section-heading">
-        <h2 id="topics-title">Topics</h2>
-      </div>
-      <ul>
-        {tags.map((tag) => (
-          <li>
-            <a href={`/tags/${tag.slug}/`}>
-              {tag.name}
-              <span>{tag.count}</span>
-            </a>
-          </li>
-        ))}
-      </ul>
-    </section>
-  )}
+  {posts.length > HOME_POSTS && <p class="post-list__more"><a href="/posts/">See all {posts.length} posts</a></p>}
 </BaseLayout>

@@ -1,0 +1,32 @@
+---
+import type { Post } from '@lib/posts';
+import { getPostHref, getReadingTime } from '@lib/posts';
+import { parseSeriesTitle } from '@lib/series';
+
+interface Props {
+  post: Post;
+  detail?: boolean;
+}
+
+const { post, detail = false } = Astro.props;
+const series = parseSeriesTitle(post.data.title);
+const { publishedOn } = post.data;
+const date = publishedOn.toLocaleDateString('en-US', {
+  month: 'short',
+  day: 'numeric',
+  year: publishedOn.getUTCFullYear() === new Date().getUTCFullYear() ? undefined : 'numeric',
+  timeZone: 'UTC',
+});
+---
+
+<a class="post-row" href={getPostHref(post)}>
+  <span class="post-row__title">{series?.title ?? post.data.title}</span>
+  <time datetime={publishedOn.toISOString()}>{date}</time>
+  {series && <span class="post-row__note">{series.name}, part {series.part}</span>}
+  {detail && post.data.description && <span class="post-row__description">{post.data.description}</span>}
+  {detail && (
+    <span class="post-row__note">
+      {post.data.video ? 'Video and notes' : `${getReadingTime(post.body)} min read`}
+    </span>
+  )}
+</a>

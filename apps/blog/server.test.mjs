@@ -9,6 +9,7 @@ import {
 import { normalizePostTitle } from '../../shared/post-title.ts';
 import { renderLivePostBody } from './src/lib/live-content.ts';
 import { normalizeSavedPostHtml } from './src/lib/post-headings.ts';
+import { parseSeriesTitle } from './src/lib/series.ts';
 import { resolveVideo } from './src/lib/video.ts';
 
 test('cleans pasted Markdown title markers and preserves headline punctuation', () => {
@@ -364,4 +365,14 @@ test('writes raw events, session state, and reporting aggregates atomically', as
         'analytics_sessions/018f5f66-8b2f-7f70-8c30-0ab9f5b30d92',
     ),
   );
+});
+
+test('splits series titles and leaves other titles alone', () => {
+  assert.deepEqual(parseSeriesTitle('Coding Agent Harnesses - Part 3: The Underlying Model'), {
+    name: 'Coding Agent Harnesses',
+    part: 3,
+    title: 'The Underlying Model',
+  });
+  assert.equal(parseSeriesTitle('The Starcraft-ification Of Boring Apps'), undefined);
+  assert.equal(parseSeriesTitle('Part 2: No Series Name'), undefined);
 });
