@@ -2,6 +2,7 @@ import { createElement } from 'react';
 import { defineArrayMember, defineConfig, defineField, defineType } from 'sanity';
 import { defineLocations, presentationTool } from 'sanity/presentation';
 import { structureTool } from 'sanity/structure';
+import { TagsInput } from './src/components/TagsInput';
 
 const bodyMembers = [
   defineArrayMember({
@@ -70,12 +71,12 @@ const post = defineType({
       name: 'slug', type: 'slug', group: 'settings', options: { source: 'title' },
       validation: rule => rule.required().custom(value => !value?.current || /^[a-z0-9][a-z0-9-]{0,158}$/.test(value.current) || 'Use lowercase letters, numbers and hyphens.'),
     }),
-    defineField({ name: 'description', title: 'Summary', type: 'text', rows: 3, group: 'settings', validation: rule => rule.required() }),
+    defineField({ name: 'description', title: 'Attention-grabbing hook', type: 'text', rows: 3, group: 'settings', validation: rule => rule.required() }),
     defineField({ name: 'publishedOn', title: 'Publication date', type: 'datetime', group: 'settings' }),
     defineField({ name: 'videoUrl', title: 'Featured video URL', type: 'url', group: 'settings', validation: rule => rule.uri({ scheme: ['https'] }) }),
     defineField({ name: 'cover', type: 'image', group: 'settings', options: { hotspot: true } }),
     defineField({ name: 'legacyCover', title: 'Existing cover URL', type: 'string', group: 'settings', hidden: ({ value }) => !value }),
-    defineField({ name: 'tags', type: 'array', of: [{ type: 'string' }], group: 'settings' }),
+    defineField({ name: 'tags', type: 'array', of: [{ type: 'string' }], group: 'settings', components: { input: TagsInput } }),
   ],
 });
 
