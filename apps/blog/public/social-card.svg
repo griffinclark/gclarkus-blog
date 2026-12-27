@@ -1,16 +1,14 @@
 <svg xmlns="http://www.w3.org/2000/svg" viewBox="0 0 1200 630">
-  <rect width="1200" height="630" fill="#dfe0dd"/>
-  <path d="M0 0h1200v16H0z" fill="#101211"/>
-  <path d="M0 0h66L54 16H0zm94 0h42l-12 16H82zm70 0h42l-12 16h-42zm70 0h42l-12 16h-42z" fill="#ed4d0b"/>
-  <line x1="756" y1="16" x2="756" y2="630" stroke="#171918" stroke-opacity=".12"/>
-  <circle cx="1160" cy="120" r="210" fill="none" stroke="#ed4d0b" stroke-opacity=".08" stroke-width="68"/>
-  <circle cx="155" cy="620" r="230" fill="none" stroke="#171918" stroke-opacity=".08" stroke-width="78"/>
-  <image href="/brand/griffin-crest.png" x="782" y="82" width="360" height="360"/>
-  <text x="72" y="102" fill="#852703" font-family="monospace" font-size="17" font-weight="700" letter-spacing="3">FIELD NOTES · GCLARK.US</text>
-  <text x="72" y="218" fill="#171918" font-family="monospace" font-size="72" font-weight="700" letter-spacing="-5">GRIFFIN</text>
-  <text x="72" y="292" fill="#171918" font-family="monospace" font-size="72" font-weight="700" letter-spacing="-5">CLARK</text>
-  <text x="76" y="358" fill="#5e635f" font-family="monospace" font-size="16" letter-spacing="3">CODING AGENTS / SYSTEMS / PRACTICE</text>
-  <line x1="72" y1="490" x2="1128" y2="490" stroke="#171918" stroke-width="2"/>
-  <rect x="72" y="490" width="194" height="10" fill="#ed4d0b"/>
-  <text x="72" y="555" fill="#3f4340" font-family="monospace" font-size="18">THE SYSTEMS BEHIND THE AGENTS.</text>
+  <!-- Source for social-card.jpg. Render at 1200x630 with Figtree loaded. -->
+  <defs>
+    <mask id="griffin" mask-type="alpha">
+      <image href="../src/assets/griffin.webp" x="560" y="34" width="760" height="887"/>
+    </mask>
+  </defs>
+  <rect width="1200" height="630" fill="#123524"/>
+  <rect width="1200" height="630" fill="#2a8a6b" mask="url(#griffin)"/>
+  <text x="72" y="300" fill="#ededea" font-family="Figtree Variable, Figtree, sans-serif" font-size="76" font-weight="750" letter-spacing="-1.5">Griffin Clark</text>
+  <text x="72" y="368" fill="#cfdcd5" font-family="Figtree Variable, Figtree, sans-serif" font-size="32">The systems behind</text>
+  <text x="72" y="410" fill="#cfdcd5" font-family="Figtree Variable, Figtree, sans-serif" font-size="32">coding agents</text>
+  <text x="72" y="558" fill="#8fd3ba" font-family="Figtree Variable, Figtree, sans-serif" font-size="28" font-weight="600">gclark.us</text>
 </svg>

@@ -9,7 +9,7 @@ const PAGE_WIDTH = 595;
 const PAGE_HEIGHT = 842;
 const INK = '0.09 0.10 0.094';
 const MUTED = '0.36 0.39 0.37';
-const SIGNAL = '0.929 0.302 0.043';
+const SIGNAL = '0.122 0.416 0.325';
 
 function pdfSafeText(value: string) {
   return value
@@ -76,7 +76,7 @@ function text(
 function firstPageHeader(title: string, description: string, completed: number, total: number) {
   const commands = [
     `${SIGNAL} rg 48 792 64 5 re f`,
-    text('F2', 8, 122, 792, 'FIELD CHECKLIST / GCLARK.US', MUTED),
+    text('F2', 8, 122, 792, 'CHECKLIST / GCLARK.US', MUTED),
   ];
   let cursorY = 750;
 
@@ -104,7 +104,7 @@ function firstPageHeader(title: string, description: string, completed: number, 
 function continuationHeader(title: string, completed: number, total: number) {
   const commands = [
     `${SIGNAL} rg 48 792 64 5 re f`,
-    text('F2', 8, 122, 792, 'FIELD CHECKLIST / CONTINUED', MUTED),
+    text('F2', 8, 122, 792, 'CHECKLIST / CONTINUED', MUTED),
     text('F2', 16, 48, 750, title),
     text('F1', 8, 48, 729, `${completed} OF ${total} COMPLETE`, SIGNAL),
   ];
@@ -125,7 +125,7 @@ function itemCommands(item: string, index: number, checked: boolean, cursorY: nu
   if (checked) {
     commands.push(
       `${SIGNAL} rg ${boxX} ${boxY} 13 13 re f`,
-      `1.7 w ${INK} RG ${boxX + 2.5} ${boxY + 6.5} m ${boxX + 5.3} ${boxY + 3.5} l ${boxX + 11} ${boxY + 10.5} l S`,
+      `1.7 w 1 1 1 RG ${boxX + 2.5} ${boxY + 6.5} m ${boxX + 5.3} ${boxY + 3.5} l ${boxX + 11} ${boxY + 10.5} l S`,
     );
   } else {
     commands.push(`0.35 G 0.9 w ${boxX} ${boxY} 13 13 re S`);

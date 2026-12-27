@@ -17,34 +17,30 @@ const searchPosts = posts.map((post) => ({
   title="Search"
   description="Search Griffin Clark’s writing by title, topic, or phrase."
 >
-  <section class="search-page" aria-label="Search writing">
+  <header class="page-head">
+    <h1><label for="search-input">Search</label></h1>
+  </header>
+
+  <section aria-label="Search writing">
     {hasPosts ? (
       <>
-        <div class="search-panel">
-          <div class="search-input-wrapper">
-            <span aria-hidden="true">⌕</span>
-            <input
-              class="search-input"
-              type="search"
-              placeholder="Search posts…"
-              autocomplete="off"
-              autofocus
-              data-search-input
-            />
-          </div>
-          <p class="search-summary" aria-live="polite" data-search-summary>
-            Start typing to search {posts.length} {posts.length === 1 ? 'post' : 'posts'}.
-          </p>
+        <div class="search-field">
+          <input
+            id="search-input"
+            type="search"
+            autocomplete="off"
+            autofocus
+            data-search-input
+          />
         </div>
+        <p class="search-summary" aria-live="polite" data-search-summary>
+          Start typing to search {posts.length} {posts.length === 1 ? 'post' : 'posts'}.
+        </p>
 
-        <div class="search-results" data-search-results>
-          <ol class="search-result-list"></ol>
-        </div>
+        <ol class="post-list" data-search-results></ol>
       </>
     ) : (
-      <div class="search-results">
-        <p>There aren’t any published posts to search yet.</p>
-      </div>
+      <p class="empty-state">No posts yet.</p>
     )}
   </section>
 </BaseLayout>
@@ -54,7 +50,7 @@ const searchPosts = posts.map((post) => ({
     <script is:inline define:vars={{ searchPosts }}>
       const input = document.querySelector('[data-search-input]');
       const summary = document.querySelector('[data-search-summary]');
-      const list = document.querySelector('.search-result-list');
+      const list = document.querySelector('[data-search-results]');
 
       const normalize = (value) =>
         value
@@ -103,21 +99,17 @@ const searchPosts = posts.map((post) => ({
 
         for (const { post } of results) {
           const item = document.createElement('li');
-          item.className = 'search-result';
-          const card = document.createElement('article');
-          card.className = 'search-result-card';
-          const heading = document.createElement('h2');
-          heading.className = 'search-result-title';
           const link = document.createElement('a');
-          link.className = 'search-result-link';
+          link.className = 'post-row';
           link.href = post.href;
-          link.textContent = post.title;
-          const excerpt = document.createElement('p');
-          excerpt.className = 'search-result-excerpt';
+          const title = document.createElement('span');
+          title.className = 'post-row__title';
+          title.textContent = post.title;
+          const excerpt = document.createElement('span');
+          excerpt.className = 'post-row__description';
           excerpt.textContent = post.description;
-          heading.append(link);
-          card.append(heading, excerpt);
-          item.append(card);
+          link.append(title, excerpt);
+          item.append(link);
           list.append(item);
         }
       };

@@ -3,10 +3,9 @@ import BaseLayout from '@layouts/BaseLayout.astro';
 ---
 
 <BaseLayout title="Not found" description="That page could not be found.">
-  <section class="not-found">
-    <p class="eyebrow">404</p>
-    <h1>Page not found.</h1>
-    <p>The address may have changed, or the page may no longer exist.</p>
-    <a class="button-link" href="/">Return home</a>
-  </section>
+  <header class="page-head">
+    <h1>Page not found</h1>
+    <p class="page-head__deck">The address may have changed, or the page may no longer exist.</p>
+  </header>
+  <p><a class="button" href="/">Go to the homepage</a></p>
 </BaseLayout>

@@ -191,7 +191,6 @@ function getDeviceContext() {
       width < 480 ? '<480' : width < 768 ? '480-767' : width < 1280 ? '768-1279' : '1280+',
     language: navigator.language.slice(0, 16),
     timeZone: Intl.DateTimeFormat().resolvedOptions().timeZone.slice(0, 64),
-    colorScheme: document.documentElement.dataset.theme || 'unknown',
     reducedMotion: matchMedia('(prefers-reduced-motion: reduce)').matches,
     connectionType: connection?.effectiveType?.slice(0, 16) || 'unknown',
   };
@@ -344,6 +343,12 @@ function linkRegion(link: HTMLAnchorElement) {
   return 'content';
 }
 
+/** Post rows are one large link, so report their title without the date and description. */
+function linkText(link: HTMLAnchorElement) {
+  const label = link.querySelector('.post-row__title') ?? link;
+  return label.textContent?.trim().replace(/\s+/g, ' ').slice(0, 120) || '';
+}
+
 function startClickTracking() {
   document.addEventListener('click', (event) => {
     const target = event.target;
@@ -359,12 +364,12 @@ function startClickTracking() {
     }
     pageInteractionCount += 1;
 
-    const isSearchResult = Boolean(link.closest('.search-results'));
+    const isSearchResult = Boolean(link.closest('[data-search-results]'));
     if (isSearchResult) {
       track('search_result_click', {
         searchTerm: activeSearchTerm,
         resultPath: destination.pathname,
-        resultTitle: link.textContent?.trim().slice(0, 120) || '',
+        resultTitle: linkText(link),
       }, true);
       return;
     }
@@ -381,7 +386,7 @@ function startClickTracking() {
       linkKind,
       destinationHost: sameOrigin ? '' : destination.hostname,
       destinationPath: sameOrigin ? destination.pathname : '',
-      linkText: link.textContent?.trim().replace(/\s+/g, ' ').slice(0, 120) || '',
+      linkText: linkText(link),
       region: linkRegion(link),
     }, !sameOrigin);
   });

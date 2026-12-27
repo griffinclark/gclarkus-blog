@@ -55,7 +55,6 @@ export function renderChecklistBoardHtml(value: ChecklistDefinition) {
   const id = checklistId(checklist);
   const title = escapeHtml(checklist.title);
   const description = escapeHtml(checklist.description);
-  const itemCount = String(checklist.items.length).padStart(2, '0');
   const items = checklist.items
     .map(
       (item, index) => `
@@ -66,7 +65,6 @@ export function renderChecklistBoardHtml(value: ChecklistDefinition) {
               <svg viewBox="0 0 20 20"><path d="m4 10 4 4 8-9"></path></svg>
             </span>
             <span class="checklist-item__copy">${escapeHtml(item)}</span>
-            <span class="checklist-item__number" aria-hidden="true">${String(index + 1).padStart(2, '0')}</span>
           </label>
         </li>`,
     )
@@ -92,7 +90,7 @@ export function renderChecklistBoardHtml(value: ChecklistDefinition) {
                 loading="lazy"
                 decoding="async"
               />
-              <span>Griffin Clark<br /><small>Field checklist</small></span>
+              <span>Griffin Clark</span>
             </div>
 
             <div class="checklist-board__actions" aria-label="Checklist actions">
@@ -125,7 +123,6 @@ export function renderChecklistBoardHtml(value: ChecklistDefinition) {
             </div>
 
             <div class="checklist-board__title">
-              <p class="eyebrow">Interactive field guide / ${itemCount}</p>
               <h2 id="${id}">${title}</h2>
               <p>${description}</p>
             </div>

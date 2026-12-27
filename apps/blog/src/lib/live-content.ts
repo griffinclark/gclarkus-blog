@@ -148,7 +148,6 @@ function renderChecklist(node: Node, config: Config) {
       'data-checklist-items': JSON.stringify(checklist.items),
     },
     [
-      new Markdoc.Tag('p', { class: 'eyebrow' }, ['Interactive checklist']),
       new Markdoc.Tag('h2', {}, [checklist.title]),
       new Markdoc.Tag('p', {}, [checklist.description]),
       new Markdoc.Tag(

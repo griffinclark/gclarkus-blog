@@ -7,18 +7,17 @@ import BaseLayout from '@layouts/BaseLayout.astro';
   description="How gclark.us handles subscriptions and first-party readership analytics."
   pageType="privacy"
 >
-  <article class="content-page privacy-page">
-    <header class="page-intro">
-      <p class="eyebrow">Privacy / Plain English</p>
-      <h1>What this site remembers.</h1>
-      <p>
+  <article>
+    <header class="page-head">
+      <h1>What this site remembers</h1>
+      <p class="page-head__deck">
         This is a personal blog, not an advertising network. The site collects
         enough information to understand what readers find useful and to deliver
         email updates—without selling data or following anyone across the web.
       </p>
     </header>
 
-    <div class="prose privacy-page__body">
+    <div class="prose">
       <h2>Readership analytics</h2>
       <p>
         If you allow analytics, this site assigns a random first-party visitor
@@ -39,7 +38,7 @@ import BaseLayout from '@layouts/BaseLayout.astro';
         <li>The subscription funnel, excluding the email address from analytics events.</li>
         <li>
           Coarse device context such as mobile/desktop, viewport range, language,
-          time zone, theme, reduced-motion preference, and connection category.
+          time zone, reduced-motion preference, and connection category.
         </li>
         <li>Performance measures such as loading time, layout shift, and interaction delay.</li>
       </ul>
@@ -63,7 +62,7 @@ import BaseLayout from '@layouts/BaseLayout.astro';
         Global Privacy Control and browser “Do Not Track” signals disable analytics.
         You can also change your choice at any time.
       </p>
-      <button class="button-link privacy-page__settings" type="button" data-analytics-settings>
+      <button class="button" type="button" data-analytics-settings>
         Change analytics settings
       </button>
 
