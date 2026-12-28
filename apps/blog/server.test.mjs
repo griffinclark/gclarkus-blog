@@ -17,6 +17,7 @@ import { normalizeSavedPostHtml } from './src/lib/post-headings.ts';
 import { parseSeriesTitle } from './src/lib/series.ts';
 import { resolveVideo } from './src/lib/video.ts';
 import { readSetting, settingCookie } from './src/scripts/griffin-setting.ts';
+import { createWheelZoom } from './src/scripts/griffin/wheel.js';
 import { isSlowNetwork } from './src/scripts/slow-network.ts';
 
 test('cleans pasted Markdown title markers and preserves headline punctuation', () => {
@@ -439,6 +440,38 @@ test('keeps the griffin animation choice in a cookie', () => {
   assert.equal(readSetting(''), null);
   assert.equal(readSetting('gc-griffin-animation=sideways'), null);
   assert.equal(readSetting('not-gc-griffin-animation=off'), null);
+});
+
+test('the scroll wheel moves the griffin camera, and lets the page scroll at the limits', () => {
+  const wheel = createWheelZoom();
+  let now = 0;
+  const turn = (event, pause = 1_000) => {
+    now += pause;
+    return wheel.turn({ deltaX: 0, deltaY: 0, deltaMode: 0, cancelable: true, timeStamp: now, ...event });
+  };
+
+  assert.equal(turn({ deltaY: -100 }), true);
+  const closer = wheel.distance;
+  assert.ok(closer < 1); // scrolling up goes in
+  assert.equal(turn({ deltaY: 100 }), true);
+  assert.ok(Math.abs(wheel.distance - 1) < 1e-9);
+  turn({ deltaY: -3, deltaMode: 1 }); // Firefox can count in lines
+  assert.ok(Math.abs(wheel.distance - closer) < 0.05);
+
+  // One long scroll stops at the limit. The page only moves on the next one.
+  for (let i = 0; i < 50; i++) assert.equal(turn({ deltaY: 100 }, 16), true);
+  const farthest = wheel.distance;
+  assert.ok(farthest > 1);
+  assert.equal(turn({ deltaY: 100 }), false);
+  assert.equal(wheel.distance, farthest);
+  assert.equal(turn({ deltaY: -100 }), true);
+
+  // Swiping sideways, zooming the whole page and a scroll the page already owns are left alone.
+  const before = wheel.distance;
+  assert.equal(turn({ deltaX: 80, deltaY: 10 }), false);
+  assert.equal(turn({ deltaY: -100, ctrlKey: true }), false);
+  assert.equal(turn({ deltaY: -100, cancelable: false }), false);
+  assert.equal(wheel.distance, before);
 });
 
 test('the griffin hunts ground animals until knights drive it off', async () => {
