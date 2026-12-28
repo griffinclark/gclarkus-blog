@@ -1,0 +1,110 @@
+---
+import { Image } from 'astro:assets';
+import BaseLayout from '@layouts/BaseLayout.astro';
+import harness from '../assets/vbear-harness.png';
+import subHarness from '../assets/vbear-sub-harness.png';
+
+const repo = 'https://github.com/griffinclark/vbear';
+const shot = { widths: [640, 960, 1360, 2200], sizes: '(max-width: 1008px) calc(100vw - 48px), 960px', format: 'webp', quality: 85 };
+---
+
+<BaseLayout
+  title="vbear"
+  description="vbear keeps your coding agents’ rules and skills in one place and gives them to Claude Code and Codex. Free, open source and self-hosted."
+>
+  <article>
+    <header class="page-head vbear-head">
+      <div>
+        <h1>vbear</h1>
+        <p class="page-head__deck">One set of rules and skills for all of your coding agents.</p>
+      </div>
+      <img src="/brand/vbear-griffin.svg" alt="The vbear mascot, a pixel-art griffin with its wings raised" width="192" height="192" />
+    </header>
+
+    <div class="prose">
+      <p>
+        vbear keeps your <a href="/posts/coding-agent-harnesses-part-1-why-do-i-need-one/">coding harness</a> in
+        one library on your computer and gives it to Claude Code and Codex when a chat starts.
+        Change a rule once, and new chats in all of your projects follow it. Every change is saved
+        as a new version, so you can always go back.
+      </p>
+      <figure class="shot">
+        <a href={harness.src}>
+          <Image src={harness} alt="The vbear editor open on a harness. A sidebar lists its instructions and skills, and the page shows the text of a skill called Explain the Problem." {...shot} />
+        </a>
+        <figcaption>My harness in the editor, with one of its skills open.</figcaption>
+      </figure>
+      <p>
+        When a project needs something different, turn on
+        a <a href="/posts/coding-agent-harnesses-part-4-sub-harnesses/">sub-harness</a>: extra rules
+        for one repo, or for every repo of a certain kind. To change your harness, tell your agent
+        what you want, or edit it yourself in the browser.
+      </p>
+      <figure class="shot">
+        <a href={subHarness.src}>
+          <Image src={subHarness} alt="The vbear editor open on the openshell project. Its own rules and the Open source best practices sub-harness are switched on, above the primary harness, which is always on." {...shot} />
+        </a>
+        <figcaption>What my agents follow in OpenShell. When rules differ, the top one wins.</figcaption>
+      </figure>
+
+      <h2>Host it yourself</h2>
+      <p>
+        vbear is free and open source. It runs entirely on your own Mac, with no account and no
+        server. Install it, then run <code>vbear init</code> in one of your projects:
+      </p>
+      <pre tabindex="0" aria-label="Install commands"><code>brew install griffinclark/tap/vbear
+cd your-project
+vbear init</code></pre>
+      <p><a class="button" href={repo}>Get vbear on GitHub</a></p>
+    </div>
+  </article>
+</BaseLayout>
+
+<style>
+  .vbear-head {
+    display: flex;
+    gap: 24px;
+    align-items: center;
+    justify-content: space-between;
+  }
+
+  .vbear-head img {
+    flex: none;
+  }
+
+  /* Wider than the text, so the words in the screenshots stay readable. */
+  .shot {
+    width: min(960px, 100vw - 48px);
+    margin-block: 2em;
+    margin-left: 50%;
+    translate: -50%;
+  }
+
+  .shot a {
+    display: block;
+  }
+
+  .shot img {
+    border: 1px solid var(--line);
+  }
+
+  .shot figcaption {
+    max-width: 680px;
+    margin: 10px auto 0;
+    color: var(--soft);
+    font-size: 1rem;
+    line-height: 1.5;
+  }
+
+  /* 128px keeps each of the sprite's 64 pixels a whole number of screen pixels. */
+  @media (max-width: 560px) {
+    .vbear-head {
+      gap: 12px;
+    }
+
+    .vbear-head img {
+      width: 128px;
+      height: 128px;
+    }
+  }
+</style>
