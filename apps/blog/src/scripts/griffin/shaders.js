@@ -1,20 +1,9 @@
 /* GLSL for the hunt. Everything is drawn into a small target, one texel per chunky pixel. */
+import { FOREST, HILL, MEADOW } from './land.js';
 import { HO, M } from './model.js';
-import { sin } from './math.js';
 
 const EYE_CENTER = 'vec3(.215,.985,.600)';
 const INK = 'vec3(.035,.094,.067)';
-
-/** Hills, in JS and GLSL. The griffin steers over the same ground the shader draws. */
-export const hill = (x, z) =>
-  1.9 * sin(x * 0.071) + 1.5 * sin(z * 0.083 + 1.3) + 0.8 * sin((x + z) * 0.17);
-const HILL = /* glsl */ `
-  float hill(vec2 p) {
-    return 1.9 * sin(p.x * .071) + 1.5 * sin(p.y * .083 + 1.3) + .8 * sin((p.x + p.y) * .17);
-  }`;
-
-/** Side of the square of forest that repeats around the griffin. */
-export const FOREST = 130;
 
 // Two outputs: color, and depth plus an id that the outline pass reads.
 const COMMON = /* glsl */ `
@@ -30,7 +19,7 @@ const COMMON = /* glsl */ `
     return vec4(floor(d) / 255., fract(d), id / 255., 1.);
   }`;
 
-/** Griffin, bugs and sparks: lit from the upper left, then snapped to a color ramp. */
+/** Griffin, prey, knights and sparks: lit from the upper left, then snapped to a color ramp. */
 export const creature = {
   vertexShader: /* glsl */ `
     in float aMat, aAo;
@@ -103,8 +92,8 @@ export const creature = {
       float tone = base * gain * shadow + detail * (.45 + .55 * base) + .34 * rim * vAo
         + shine * pow(clamp(dot(N, normalize(L + V)), 0., 1.), power);
       if (feather) tone = max(tone, .30 + tone * .45 + detail * .7); // light passes through feathers
-      if (m >= ${M.BUG} && m < ${M.SHELL}) tone = tone * .75 + .32; // prey glows a little
-      if (m == ${M.SHELL}) tone += .08;
+      if (m >= ${M.WOOL} && m < ${M.COAL}) tone = tone * .75 + .28; // prey glows a little
+      if (m == ${M.FAE}) tone = tone * .5 + .5; // and faeries glow a lot
       tone += bayer(gl_FragCoord.xy) * .07;
       vec3 color = texelFetch(uPalette, ivec2(clamp(floor(tone * 6.), 0., 5.), m), 0).rgb;
 
@@ -143,6 +132,7 @@ const landFragment =
 export const ground = {
   vertexShader:
     HILL +
+    MEADOW +
     /* glsl */ `
     uniform vec3 uCenter;
     out vec3 vWorld;
@@ -151,7 +141,7 @@ export const ground = {
       vec3 p = position;
       p.xz += floor(uCenter.xz / 2.) * 2.;
       p.y = hill(p.xz);
-      vWorld = p; vTone = 1.;
+      vWorld = p; vTone = 1. + 3.2 * meadow(p.xz); // grass catches the moonlight
       vec4 view = viewMatrix * vec4(p, 1.);
       vDepth = -view.z;
       gl_Position = projectionMatrix * view;
@@ -180,6 +170,33 @@ export const pines = {
       gl_Position = projectionMatrix * view;
     }`,
   fragmentShader: landFragment,
+};
+
+/** A dark patch on the grass under each animal, which shows how high it is. */
+export const shadow = {
+  vertexShader:
+    HILL +
+    /* glsl */ `
+    in vec3 aSpot; // x, z, radius
+    out vec3 vWorld;
+    out float vDepth;
+    void main() {
+      vec2 p = position.xz * aSpot.z + aSpot.xy;
+      vWorld = vec3(p.x, hill(p) + .07, p.y);
+      vec4 view = viewMatrix * vec4(vWorld, 1.);
+      vDepth = -view.z;
+      gl_Position = projectionMatrix * view;
+    }`,
+  fragmentShader:
+    COMMON +
+    /* glsl */ `
+    uniform sampler2D uLand;
+    in vec3 vWorld;
+    in float vDepth;
+    void main() {
+      outColor = vec4(texelFetch(uLand, ivec2(0, 0), 0).rgb, 1.);
+      outDepth = pack(vDepth, 0.);
+    }`,
 };
 
 export const sky = {

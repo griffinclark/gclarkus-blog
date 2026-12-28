@@ -440,3 +440,46 @@ test('keeps the griffin animation choice in a cookie', () => {
   assert.equal(readSetting('gc-griffin-animation=sideways'), null);
   assert.equal(readSetting('not-gc-griffin-animation=off'), null);
 });
+
+test('the griffin hunts ground animals until knights drive it off', async () => {
+  const [{ Scene, Vector3 }, { mesh }, { createEffects }, { createFlight }, { createPrey }, { createGriffin }, land] =
+    await Promise.all([
+      import('three'),
+      import('./src/scripts/griffin/model.js'),
+      import('./src/scripts/griffin/effects.js'),
+      import('./src/scripts/griffin/flight.js'),
+      import('./src/scripts/griffin/prey.js'),
+      import('./src/scripts/griffin/rig.js'),
+      import('./src/scripts/griffin/land.js'),
+    ]);
+  const scene = new Scene();
+  const build = async parts => mesh(parts);
+  const griffin = await createGriffin(scene, undefined, build);
+  const effects = createEffects(scene);
+  const prey = await createPrey(scene, undefined, build, effects);
+  const view = { forward: new Vector3(0, 0, -1), spread: 1 };
+  const { state, step } = createFlight({ griffin, prey, effects, view, onCatch() {} });
+
+  const eaten = [];
+  const defended = [];
+  let mode = '';
+  for (let i = 0; i < 6 * 60 * 60; i++) {
+    const dt = step(1 / 60);
+    griffin.pose(state, null, dt);
+    effects.clearShade();
+    prey.update(dt, state, griffin);
+    const { x, y, z } = state.pos;
+    assert.ok(y >= land.hill(x, z) + 1, `the griffin flew into the ground at ${state.time}`);
+    if (state.mode === mode) continue;
+    mode = state.mode;
+    if (mode === 'eat') eaten.push(state.target);
+    if (mode === 'shooed') defended.push(state.target);
+  }
+
+  const onTheGround = eaten.filter(animal => animal.kind.legs);
+  assert.ok(onTheGround.length > 0);
+  assert.ok(defended.length > 0);
+  assert.ok(onTheGround.every(({ band }) => band.knights.length === 0));
+  assert.ok(defended.every(({ band, held }) => band.knights.length > 0 && !held));
+  assert.ok(onTheGround.length + defended.length > eaten.length - onTheGround.length);
+});

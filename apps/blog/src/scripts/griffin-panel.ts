@@ -1,6 +1,6 @@
 /*
  * Decides whether the griffin moves, and runs its controls. The animation is about
- * 125 KB compressed, so it loads after everything else and only when it is wanted.
+ * 130 KB compressed, so it loads after everything else and only when it is wanted.
  * This runs once per visit: the element it controls is carried from page to page.
  */
 import { type GriffinSetting, readSetting, settingCookie } from './griffin-setting';
