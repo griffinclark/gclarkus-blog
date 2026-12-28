@@ -308,58 +308,45 @@ export const shinPart = () => [
     ...box([-0.14, -0.64, -0.14], [0.14, 0.16, 0.14], 0.036),
   },
 ];
-// Each toe is a chain: knuckle, toe tip, claw root, claw point.
-const OPEN_TOES = [
-  [-0.17, 0.25],
-  [0, 0.33],
-  [0.17, 0.25],
-  [0.02, -0.2],
-].map(([x, z]) => [
-  [x * 0.6, -0.03, z * 0.62],
-  [x, -0.1, z],
-  [x * 1.22, -0.12, z * 1.26],
-  [x * 1.36, -0.26, z * 1.34],
-]);
-const CLOSED_TOES = [
-  [-0.15, 0.2],
-  [0, 0.25],
-  [0.15, 0.2],
-  [0, -0.2],
-].map(([x, z]) => [
-  [x * 0.8, -0.03, z * 0.8],
-  [x * 1.05, -0.17, z * 1.05],
-  [x * 0.95, -0.24, z * 0.95],
-  [x * 0.45, -0.35, z * 0.4],
-]);
-export function footParts(closed) {
-  const toes = closed ? CLOSED_TOES : OPEN_TOES;
-  const foot = (x, y, z) => {
-    let d = ellipsoid(x, y, z, 0, -0.02, 0.02, 0.1, 0.08, 0.11);
-    for (const [knuckle, tip] of toes) {
-      d = blend(d, capsule(x, y, z, [0, -0.03, 0], knuckle, 0.062, 0.056), 0.03);
-      d = blend(d, capsule(x, y, z, knuckle, tip, 0.056, 0.043), 0.02);
-    }
-    return d;
-  };
-  const claw = (x, y, z) => {
-    let d = 9;
-    for (const [, tip, root, point] of toes) {
-      d = min(
-        d,
+// The talons hang from the end of the shin: a palm, and toes that bend at two joints.
+export const palmPart = () => [
+  {
+    f: (x, y, z) => ellipsoid(x, y, z, 0, -0.02, 0.02, 0.1, 0.08, 0.11),
+    m: M.GLD,
+    ...box([-0.18, -0.16, -0.16], [0.18, 0.12, 0.2], 0.034),
+  },
+];
+// Toes are modeled open, pointing along +z from their joint. length: how far the tip reaches.
+export const KNUCKLE = 0.62; // where the second joint is, as a share of the length
+export const toePart = (length) => [
+  {
+    f: (x, y, z) => capsule(x, y, z, [0, 0, 0], [0, 0, length * KNUCKLE], 0.062, 0.056),
+    m: M.GLD,
+    ...box([-0.12, -0.12, -0.12], [0.12, 0.12, length * KNUCKLE + 0.12], 0.034),
+  },
+];
+export const clawPart = (length) => {
+  const tip = [0, -0.07, length * (1 - KNUCKLE)];
+  const root = [0, -0.09, tip[2] + 0.075];
+  const point = [0, -0.23, tip[2] + 0.1];
+  return [
+    {
+      f: (x, y, z) => capsule(x, y, z, [0, 0, 0], tip, 0.056, 0.043),
+      m: M.GLD,
+      ...box([-0.12, -0.18, -0.12], [0.12, 0.12, tip[2] + 0.1], 0.034),
+    },
+    {
+      f: (x, y, z) =>
         blend(
           capsule(x, y, z, tip, root, 0.038, 0.032),
           capsule(x, y, z, root, point, 0.032, 0.005),
           0.02,
         ),
-      );
-    }
-    return d;
-  };
-  return [
-    { f: foot, m: M.GLD, ...box([-0.28, -0.26, -0.3], [0.28, 0.12, 0.44], 0.034) },
-    { f: claw, m: M.CLW, ...box([-0.32, -0.4, -0.36], [0.32, 0.02, 0.52], 0.026) },
+      m: M.CLW,
+      ...box([-0.09, -0.3, tip[2] - 0.09], [0.09, 0.02, point[2] + 0.08], 0.026),
+    },
   ];
-}
+};
 export const thighPart = () => [
   {
     f: (x, y, z) =>
@@ -372,20 +359,27 @@ export const thighPart = () => [
     ...box([-0.26, -0.68, -0.34], [0.26, 0.28, 0.34], 0.05),
   },
 ];
+export const shankPart = () => [
+  {
+    f: (x, y, z) => capsule(x, y, z, [0, 0, 0], [0, -0.42, -0.1], 0.118, 0.08),
+    m: M.FUR,
+    ...box([-0.2, -0.56, -0.26], [0.2, 0.16, 0.18], 0.04),
+  },
+];
 export const pawPart = () => [
   {
     f: (x, y, z) => {
       let d = blend(
-        capsule(x, y, z, [0, 0, 0], [0, -0.42, -0.1], 0.118, 0.08),
-        ellipsoid(x, y, z, 0, -0.47, -0.02, 0.105, 0.075, 0.16),
+        ellipsoid(x, y, z, 0, 0, 0, 0.085, 0.08, 0.085),
+        ellipsoid(x, y, z, 0, -0.05, 0.08, 0.105, 0.075, 0.16),
         0.06,
       );
       for (const q of [-0.07, 0, 0.07])
-        d = blend(d, ellipsoid(x, y, z, q, -0.49, 0.11 - abs(q) * 0.4, 0.045, 0.055, 0.08), 0.016);
+        d = blend(d, ellipsoid(x, y, z, q, -0.07, 0.21 - abs(q) * 0.4, 0.045, 0.055, 0.08), 0.016);
       return d;
     },
     m: M.FUR,
-    ...box([-0.2, -0.6, -0.26], [0.2, 0.16, 0.26], 0.04),
+    ...box([-0.2, -0.2, -0.18], [0.2, 0.16, 0.36], 0.04),
   },
 ];
 export const tuftPart = () => [
