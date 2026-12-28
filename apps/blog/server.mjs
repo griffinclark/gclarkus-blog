@@ -6,6 +6,7 @@ import { extname, join, normalize, sep } from 'node:path';
 import { fileURLToPath } from 'node:url';
 import { FieldValue, Firestore } from '@google-cloud/firestore';
 import { saveAnalyticsPayload, validateAnalyticsPayload } from './analytics.mjs';
+import { compressedTypes, resolveEncoding } from './compression.mjs';
 
 const root = fileURLToPath(new URL('./dist/client/', import.meta.url));
 const immutableAssetsRoot = `${join(root, '_assets')}${sep}`;
@@ -38,9 +39,11 @@ const mimeTypes = new Map([
   ['.js', 'text/javascript; charset=utf-8'],
   ['.json', 'application/json; charset=utf-8'],
   ['.map', 'application/json; charset=utf-8'],
+  ['.png', 'image/png'],
   ['.svg', 'image/svg+xml'],
   ['.txt', 'text/plain; charset=utf-8'],
   ['.webmanifest', 'application/manifest+json'],
+  ['.webp', 'image/webp'],
   ['.woff', 'font/woff'],
   ['.woff2', 'font/woff2'],
   ['.xml', 'application/xml; charset=utf-8'],
@@ -313,7 +316,14 @@ export function createBlogServer() {
       );
       response.setHeader('Content-Type', mimeTypes.get(extname(file)) || 'application/octet-stream');
       response.setHeader('X-Content-Type-Options', 'nosniff');
-      createReadStream(file).pipe(response);
+      let body = file;
+      if (file.startsWith(immutableAssetsRoot) && compressedTypes.has(extname(file))) {
+        response.setHeader('Vary', 'Accept-Encoding');
+        const encoded = await resolveEncoding(file, request.headers['accept-encoding']);
+        if (encoded.encoding) response.setHeader('Content-Encoding', encoded.encoding);
+        body = encoded.file;
+      }
+      createReadStream(body).pipe(response);
       return;
     }
 
