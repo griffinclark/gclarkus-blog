@@ -1,10 +1,9 @@
 /* GLSL for the hunt. Everything is drawn into a small target, one texel per chunky pixel. */
 import { HO, M } from './model.js';
-import { radians, sin } from './math.js';
+import { sin } from './math.js';
 
 const EYE_CENTER = 'vec3(.215,.985,.600)';
 const INK = 'vec3(.035,.094,.067)';
-export const MOON_RADIUS = 6.4;
 
 /** Hills, in JS and GLSL. The griffin steers over the same ground the shader draws. */
 export const hill = (x, z) =>
@@ -198,6 +197,7 @@ export const sky = {
     uniform sampler2D uLand, uMoonRamp;
     uniform float uTime;
     uniform vec3 uMoonDirection;
+    uniform float uMoonRadius;
     in vec3 vDirection;
     float hash(vec2 p) {
       p = fract(p * vec2(123.34, 456.21));
@@ -214,7 +214,7 @@ export const sky = {
       vec3 d = normalize(vDirection);
       float up = degrees(asin(d.y)), across = degrees(atan(d.x, -d.z)), dither = bayer(gl_FragCoord.xy);
       vec3 right = normalize(cross(vec3(0, 1, 0), uMoonDirection));
-      vec2 q = vec2(dot(d, right), dot(d, cross(uMoonDirection, right))) / ${sin(radians(MOON_RADIUS)).toFixed(4)};
+      vec2 q = vec2(dot(d, right), dot(d, cross(uMoonDirection, right))) / uMoonRadius;
       float r = length(q);
       float cloud = noise(vec2(across * .11 + uTime * .05, up * .55)) * .6
         + noise(vec2(across * .27 + uTime * .08, up * 1.3)) * .4;

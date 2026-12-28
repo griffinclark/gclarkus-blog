@@ -24,8 +24,22 @@ import {
 } from 'three';
 import { createEffects } from './effects.js';
 import { createFlight } from './flight.js';
-import { clamp, cos, damp, exp, max, min, mix, PI, radians, random, sin, smooth } from './math.js';
-import { hex, LAND, mesh, MOON, RAMPS } from './model.js';
+import {
+  clamp,
+  cos,
+  damp,
+  exp,
+  hypot,
+  max,
+  min,
+  mix,
+  PI,
+  radians,
+  random,
+  sin,
+  smooth,
+} from './math.js';
+import { hex, LAND, mesh, MOON as MOON_RAMP, RAMPS } from './model.js';
 import { createPrey } from './prey.js';
 import { createGriffin } from './rig.js';
 import * as shaders from './shaders.js';
@@ -33,7 +47,9 @@ import * as shaders from './shaders.js';
 const FRAME = 1 / 34; // draws at 30 frames a second, which suits the look and saves battery
 const MAX_PREY = 9;
 const PHONE = 640; // matches GriffinPanel.astro
-const MOON_DIRECTION = new Vector3(0.1, 0.155, -1).normalize();
+const FOV = 40;
+const WIDEST = 0.9; // tangent of half the widest view, before the edges start to stretch
+const MOON = { x: 0.1, y: 0.155, radius: 0.1115 };
 
 /** CSS pixels per drawn pixel, rounded so each covers whole device pixels. */
 function pixelSize(width, height) {
@@ -146,11 +162,11 @@ export async function createHunt(
 
   try {
     const scene = new Scene();
-    const camera = new PerspectiveCamera(40, 1, 0.5, 150);
+    const camera = new PerspectiveCamera(FOV, 1, 0.5, 150);
     const shared = {
       uPalette: { value: rampTexture(Object.values(RAMPS)) },
       uLand: { value: rampTexture(LAND) },
-      uMoonRamp: { value: rampTexture(MOON) },
+      uMoonRamp: { value: rampTexture(MOON_RAMP) },
       uMoon: { value: new Vector3() },
       uEye: { value: camera.position },
       uCenter: { value: new Vector3() },
@@ -175,7 +191,8 @@ export async function createHunt(
     const lens = {
       uTan: { value: new Vector2() },
       uCamera: { value: new Matrix3() },
-      uMoonDirection: { value: MOON_DIRECTION },
+      uMoonDirection: { value: new Vector3() },
+      uMoonRadius: { value: MOON.radius },
     };
     add(new PlaneGeometry(2, 2), material(shaders.sky, lens, flat), -1);
     add(new PlaneGeometry(122, 122, 61, 61).rotateX(-PI / 2), material(shaders.ground));
@@ -199,7 +216,9 @@ export async function createHunt(
     const lead = new Vector3();
     const right = new Vector3();
     const above = new Vector3();
-    const shot = { yaw: 0, pitch: 0.1, wide: 1, distance: 10, lift: 0, ready: false };
+    // zoom: below 1 in a wide header, which narrows the lens and moves the camera back.
+    const shot = { yaw: 0, pitch: 0.1, wide: 1, distance: 10, lift: 0, zoom: 1, ready: false };
+    const dip = () => 0.075 * (1 - shot.zoom); // keeps the treetops in a narrow view
     function film(dt) {
       const tan = Math.tan(radians(camera.fov / 2));
       const fit = max(4.6 / (2 * tan * camera.aspect), 3.9 / (2 * tan));
@@ -207,13 +226,14 @@ export async function createHunt(
       lead.set(0, 0, 0);
       if (s.target && !s.target.held) {
         lead.copy(s.target.position).sub(s.pos);
-        gap = lead.length();
-        lead.multiplyScalar(0.5);
-        const half = tan * shot.distance;
         right.setFromMatrixColumn(camera.matrixWorld, 0);
         above.setFromMatrixColumn(camera.matrixWorld, 1);
-        const x = clamp(right.dot(lead), -0.52 * half * camera.aspect, 0.52 * half * camera.aspect);
-        const y = clamp(above.dot(lead), -0.5 * half, 0.5 * half);
+        let x = right.dot(lead);
+        let y = above.dot(lead);
+        gap = hypot(x / max(1, camera.aspect / 1.5), y); // a wide header has room to spare sideways
+        const half = tan * shot.distance;
+        x = clamp(x * 0.5, -0.52 * half * camera.aspect, 0.52 * half * camera.aspect);
+        y = clamp(y * 0.5, -0.5 * half, 0.5 * half);
         lead.copy(right).multiplyScalar(x).addScaledVector(above, y);
       }
       const { tumbling } = flight;
@@ -223,7 +243,7 @@ export async function createHunt(
       shot.distance = fit * shot.wide;
       shot.yaw = damp(shot.yaw, 0.13 * sin(s.time * 0.21) - 0.02 * s.side, 1.2, dt);
       const tilt = s.mode === 'chase' || s.mode === 'strike' ? 0.16 - 0.1 * clamp(s.pitch) : 0.06;
-      shot.pitch = damp(shot.pitch, tilt, 1.6, dt);
+      shot.pitch = damp(shot.pitch, tilt * shot.zoom + dip(), 1.6, dt);
       aim.copy(s.pos).add(lead);
       aim.y += 0.25 - shot.lift * 2 * tan * shot.distance;
       if (shot.ready) {
@@ -298,7 +318,12 @@ export async function createHunt(
       canvas.style.width = `${columns * size}px`;
       canvas.style.height = `${rows * size}px`;
       camera.aspect = columns / rows;
-      shot.lift = width <= PHONE ? 0.06 : 0; // clears the buttons at the bottom
+      shot.lift = width <= PHONE ? 18 / height : 0; // clears the buttons at the bottom
+      const tan = Math.tan(radians(FOV / 2));
+      shot.zoom = min(1, WIDEST / (tan * camera.aspect));
+      camera.fov = 2 * Math.atan(tan * shot.zoom) * (180 / PI);
+      lens.uMoonDirection.value.set(MOON.x, MOON.y * shot.zoom - dip(), -1).normalize();
+      lens.uMoonRadius.value = MOON.radius * shot.zoom;
       camera.updateProjectionMatrix();
     }
     function draw() {
@@ -308,7 +333,7 @@ export async function createHunt(
       shared.uCenter.value.copy(s.pos);
       shared.uTime.value = s.time;
       shared.uMoon.value
-        .copy(MOON_DIRECTION)
+        .copy(lens.uMoonDirection.value)
         .negate()
         .add(gaze.set(0.5, 0.9, -0.6))
         .normalize()

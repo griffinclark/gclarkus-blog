@@ -1,22 +1,44 @@
 ---
 /*
- * The homepage picture: a still griffin that comes to life once the page has loaded.
- * The still is all a visitor gets without JavaScript, on a slow network, when their
- * device asks for reduced motion, or after they turn the animation off.
+ * The griffin at the top of every page, and beside the homepage: a still picture that
+ * comes to life once the page has loaded. The still is all a visitor gets without
+ * JavaScript, on a slow network, when their device asks for reduced motion, or after
+ * they turn the animation off.
  */
-import phone from '@assets/griffin-hunt-phone.png';
-import tall from '@assets/griffin-hunt-tall.png';
-import wide from '@assets/griffin-hunt-wide.png';
+import headerPhone from '@assets/griffin-hunt-header-phone.png';
+import header from '@assets/griffin-hunt-header.png';
+import homePhone from '@assets/griffin-hunt-phone.png';
+import homeTall from '@assets/griffin-hunt-tall.png';
+import homeWide from '@assets/griffin-hunt-wide.png';
+
+interface Props {
+  home?: boolean;
+}
+
+const { home = false } = Astro.props;
+const still = home ? homeWide : header;
+const sources = home
+  ? [
+      { media: '(min-width: 981px)', image: homeTall },
+      { media: '(max-width: 640px)', image: homePhone },
+    ]
+  : [{ media: '(max-width: 640px)', image: headerPhone }];
 ---
 
-<section class="hunt" aria-label="Griffin animation" data-griffin data-state="still">
+<section
+  class:list={['hunt', { 'hunt--home': home }]}
+  aria-label="Griffin animation"
+  data-griffin
+  data-state="still"
+>
   <picture>
-    <source media="(min-width: 981px)" srcset={tall.src} width={tall.width} height={tall.height} />
-    <source media="(max-width: 640px)" srcset={phone.src} width={phone.width} height={phone.height} />
+    {sources.map(({ media, image }) => (
+      <source media={media} srcset={image.src} width={image.width} height={image.height} />
+    ))}
     <img
-      src={wide.src}
-      width={wide.width}
-      height={wide.height}
+      src={still.src}
+      width={still.width}
+      height={still.height}
       alt="A pixel-art griffin flying over a moonlit pine forest."
       fetchpriority="high"
     />
@@ -44,8 +66,12 @@ import wide from '@assets/griffin-hunt-wide.png';
   .hunt {
     position: relative;
     overflow: hidden;
-    height: clamp(240px, 77vw, min(380px, 52svh));
+    height: clamp(200px, 18vw, 260px);
     background: var(--phthalo);
+  }
+
+  .hunt--home {
+    height: clamp(240px, 77vw, min(380px, 52svh));
   }
 
   .hunt :is(img, .hunt__stage) {
@@ -157,10 +183,15 @@ import wide from '@assets/griffin-hunt-wide.png';
       top: 12px;
       bottom: auto;
     }
+
+    /* The header is too short to hold this as well. */
+    .hunt:not(.hunt--home) .hunt__score {
+      display: none;
+    }
   }
 
   @media (min-width: 981px) {
-    .hunt {
+    .hunt--home {
       position: sticky;
       top: 20px;
       height: calc(100vh - 40px);
