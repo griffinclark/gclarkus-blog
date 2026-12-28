@@ -1,5 +1,6 @@
 ---
 import AnalyticsConsent from '@components/AnalyticsConsent.astro';
+import GriffinPanel from '@components/GriffinPanel.astro';
 import SiteFooter from '@components/SiteFooter.astro';
 import SiteHeader from '@components/SiteHeader.astro';
 import { SITE } from '@lib/site';
@@ -81,7 +82,7 @@ const rssUrl = new URL('/rss.xml', Astro.site ?? SITE.url);
   <body data-page-type={pageType} data-post-slug={postSlug} data-private-preview={preview ? 'true' : undefined}>
     <a class="skip-link" href="#main">Skip to content</a>
     <div class:list={['site', { 'site--home': home }]}>
-      <div class="griffin" aria-hidden="true"></div>
+      <GriffinPanel home={home} />
       <div class="site__body">
         <SiteHeader home={home} />
         <main id="main">

@@ -1,0 +1,507 @@
+/*
+ * The griffin's shape and colors. This is a port of the vbear logo's 3D model
+ * (docs/logo/source/griffin_detailed.py in griffinclark/vbear) in a flying pose:
+ * the same head, talons, feather outline and color ramps. When the logo changes,
+ * change this to match.
+ */
+import { BufferGeometry, Float32BufferAttribute } from 'three';
+import { abs, clamp, cos, hypot, max, min, PI, sin, sqrt } from './math.js';
+
+/** Color ramps, dark to light. */
+export const RAMPS = {
+  FUR: '0b2418 134030 1f6a53 2a8a6b 57b092 9bd8c1',
+  CRM: '3f6256 83a093 c6c8b9 ece4d3 fffaf0 ffffff',
+  GLD: '6b3d10 a9691d dd9a34 f6c263 ffe2a0 fff6da',
+  CLW: '070d0a 0f1b15 22332b 47594f 8fa196 d9e4dc',
+  W1: '3f6a5c 7fa596 c4cfc0 ebe5d6 fffaf0 ffffff',
+  W2: '1c5a47 398f73 6fc3a5 98d9c1 c6ecdd effaf5',
+  W3: '0f3a2b 1d6750 2c8f70 4dae8f 86d0b6 c4ecdd',
+  EYE: '091811 a9691d f6c263 ffd98a fff6da ffffff',
+  HEAD: '3f6256 83a093 c6c8b9 ece4d3 fffaf0 ffffff',
+  RUFF: '3f6256 83a093 c6c8b9 ece4d3 fffaf0 ffffff',
+  BUG: '3d0f14 86211f cf3f2c ff6b45 ffa479 ffe3cf',
+  MOTH: '2a1a3d 4b2f6b 7a55a3 a884cf cdb4ea f3eafd',
+  FLY: '0b2a3d 12507a 1f86bf 4fb8e6 9fdcf7 e9f8ff',
+  SHELL: '1a0a10 3a141c 5e2228 8d3a36 c96a55 ffc4a8',
+};
+export const MATERIALS = Object.keys(RAMPS);
+/** The row of each material in the ramp texture. */
+export const M = Object.fromEntries(MATERIALS.map((n, i) => [n, i]));
+export const hex = (h) => [0, 2, 4].map((i) => parseInt(h.slice(i, i + 2), 16));
+// The whole landscape uses one ramp: the site's phthalo, from night to moonlit mist.
+export const LAND = ['06120c 0a1c13 0e281c 123524 164331 1b523f 226650 2f8268 58a98d'];
+export const MOON = ['58a98d 8fc9b2 bfe3d3 e4f5ec'];
+
+/* ---------- Signed distance shapes ---------- */
+const ellipsoid = (x, y, z, cx, cy, cz, a, b, c) => {
+  x -= cx;
+  y -= cy;
+  z -= cz;
+  const k0 = hypot(x / a, y / b, z / c),
+    k1 = hypot(x / (a * a), y / (b * b), z / (c * c));
+  return (k0 * (k0 - 1)) / max(k1, 1e-5);
+};
+const capsule = (x, y, z, a, b, ra, rb) => {
+  const bx = b[0] - a[0],
+    by = b[1] - a[1],
+    bz = b[2] - a[2],
+    px = x - a[0],
+    py = y - a[1],
+    pz = z - a[2];
+  const h = clamp((px * bx + py * by + pz * bz) / (bx * bx + by * by + bz * bz));
+  return hypot(px - h * bx, py - h * by, pz - h * bz) - (ra + (rb - ra) * h);
+};
+const blend = (a, b, k) => {
+  const h = clamp(0.5 + (0.5 * (b - a)) / k);
+  return b + (a - b) * h - k * h * (1 - h);
+};
+
+/* Surface nets: turns a distance function into a mesh. */
+export function mesh(parts) {
+  const P = [],
+    N = [],
+    A = [],
+    K = [],
+    I = [];
+  const all = (x, y, z) => {
+    let d = 9;
+    for (const p of parts) d = min(d, p.f(x, y, z));
+    return d;
+  };
+  for (const { f, lo, hi, h, m } of parts) {
+    const n = [0, 1, 2].map((i) => Math.ceil((hi[i] - lo[i]) / h) + 1),
+      [X, Y, Z] = n;
+    const V = new Float32Array(X * Y * Z),
+      id = new Int32Array(X * Y * Z).fill(-1),
+      at = (i, j, k) => i + X * (j + Y * k);
+    for (let k = 0; k < Z; k++)
+      for (let j = 0; j < Y; j++)
+        for (let i = 0; i < X; i++) V[at(i, j, k)] = f(lo[0] + i * h, lo[1] + j * h, lo[2] + k * h);
+    const grad = (x, y, z, g = f) => {
+      const e = 0.006,
+        q = [
+          g(x + e, y, z) - g(x - e, y, z),
+          g(x, y + e, z) - g(x, y - e, z),
+          g(x, y, z + e) - g(x, y, z - e),
+        ],
+        l = hypot(...q) || 1;
+      return q.map((c) => c / l);
+    };
+    for (let k = 0; k < Z - 1; k++)
+      for (let j = 0; j < Y - 1; j++)
+        for (let i = 0; i < X - 1; i++) {
+          let c = 0,
+            sx = 0,
+            sy = 0,
+            sz = 0,
+            mask = 0;
+          const v = [];
+          for (let q = 0; q < 8; q++) {
+            v[q] = V[at(i + (q & 1), j + ((q >> 1) & 1), k + (q >> 2))];
+            if (v[q] < 0) mask |= 1 << q;
+          }
+          if (!mask || mask === 255) continue;
+          for (let a = 0; a < 8; a++)
+            for (const bit of [1, 2, 4]) {
+              const b = a | bit;
+              if (b === a || v[a] < 0 === v[b] < 0) continue;
+              const t = v[a] / (v[a] - v[b]);
+              c++;
+              sx += (a & 1) + (bit === 1 ? t : 0);
+              sy += ((a >> 1) & 1) + (bit === 2 ? t : 0);
+              sz += (a >> 2) + (bit === 4 ? t : 0);
+            }
+          let p = [lo[0] + (i + sx / c) * h, lo[1] + (j + sy / c) * h, lo[2] + (k + sz / c) * h],
+            g = grad(...p);
+          const d = clamp(f(...p), -h, h);
+          p = p.map((q, a) => q - g[a] * d);
+          g = grad(...p);
+          let ao = 1;
+          for (const [r, w] of [
+            [0.05, 0.3],
+            [0.11, 0.32],
+            [0.24, 0.3],
+          ])
+            ao -= w * clamp(1 - all(p[0] + g[0] * r, p[1] + g[1] * r, p[2] + g[2] * r) / r);
+          id[at(i, j, k)] = P.length / 3;
+          P.push(...p);
+          N.push(...g);
+          A.push(clamp(ao));
+          K.push(m);
+        }
+    for (let k = 1; k < Z - 1; k++)
+      for (let j = 1; j < Y - 1; j++)
+        for (let i = 1; i < X - 1; i++) {
+          const s = V[at(i, j, k)] < 0;
+          const quad = (o, a, b, c, d) => {
+            if (s === o) return;
+            const q = [a, b, c, d].map((r) => id[r]);
+            if (q.some((r) => r < 0)) return;
+            if (s) I.push(q[0], q[1], q[2], q[0], q[2], q[3]);
+            else I.push(q[0], q[2], q[1], q[0], q[3], q[2]);
+          };
+          quad(
+            V[at(i + 1, j, k)] < 0,
+            at(i, j - 1, k - 1),
+            at(i, j, k - 1),
+            at(i, j, k),
+            at(i, j - 1, k),
+          );
+          quad(
+            V[at(i, j + 1, k)] < 0,
+            at(i - 1, j, k - 1),
+            at(i - 1, j, k),
+            at(i, j, k),
+            at(i, j, k - 1),
+          );
+          quad(
+            V[at(i, j, k + 1)] < 0,
+            at(i - 1, j - 1, k),
+            at(i, j - 1, k),
+            at(i, j, k),
+            at(i - 1, j, k),
+          );
+        }
+  }
+  const g = new BufferGeometry();
+  g.setAttribute('position', new Float32BufferAttribute(P, 3));
+  g.setAttribute('normal', new Float32BufferAttribute(N, 3));
+  g.setAttribute('aAo', new Float32BufferAttribute(A, 1));
+  g.setAttribute('aMat', new Float32BufferAttribute(K, 1));
+  g.setIndex(I);
+  return g;
+}
+
+/* ---------- Body parts ---------- */
+// The head keeps the logo's coordinates; HO is its center there.
+export const HO = [0, 0.98, 0.42],
+  EYE = [0.215, 0.985, 0.6];
+const inHead = (f) => (x, y, z) => f(abs(x), y + HO[1], z + HO[2], x);
+// Cell sizes are tuned for a chunky picture: finer meshes would not change a pixel.
+const box = (lo, hi, cell) => ({ lo, hi, h: cell * 1.2 });
+export function headParts() {
+  const head = inHead((x, y, z) => {
+    let d = ellipsoid(x, y, z, 0, 0.98, 0.42, 0.295, 0.285, 0.34);
+    d = blend(d, ellipsoid(x, y, z, 0.13, 1.085, 0.55, 0.15, 0.08, 0.17), 0.07);
+    d = blend(d, ellipsoid(x, y, z, 0.14, 0.86, 0.56, 0.14, 0.12, 0.17), 0.08);
+    d = blend(d, capsule(x, y, z, [0, 0.8, 0.02], [0, 0.9, 0.36], 0.29, 0.25), 0.12);
+    for (const [a, b, r] of [
+      [[0, 1.05, 0.12], [0, 1.08, -0.24], 0.12],
+      [[0, 0.92, 0.06], [0, 0.88, -0.34], 0.13],
+      [[0.15, 0.98, 0.14], [0.27, 0.98, -0.2], 0.1],
+      [[0.2, 0.84, 0.18], [0.37, 0.74, -0.14], 0.11],
+      [[0.14, 0.7, 0.16], [0.24, 0.54, -0.12], 0.12],
+    ])
+      d = blend(d, capsule(x, y, z, a, b, r, 0.014), 0.045);
+    return blend(
+      d,
+      blend(
+        capsule(x, y, z, [0.105, 1.02, 0.82], [0.24, 1.078, 0.655], 0.04, 0.054),
+        capsule(x, y, z, [0.24, 1.078, 0.655], [0.37, 1.2, 0.4], 0.054, 0.01),
+        0.02,
+      ),
+      0.022,
+    );
+  });
+  const crest = inHead((x, y, z) => {
+    let d = capsule(x, y, z, [0.17, 1.17, 0.24], [0.33, 1.42, -0.22], 0.1, 0.01);
+    for (const [a, b, r] of [
+      [[0.09, 1.2, 0.26], [0.16, 1.44, -0.22], 0.085],
+      [[0, 1.22, 0.3], [0, 1.44, -0.12], 0.085],
+      [[0.12, 1.18, 0.12], [0.24, 1.24, -0.36], 0.08],
+      [[0, 1.18, 0.1], [0, 1.27, -0.4], 0.08],
+    ])
+      d = blend(d, capsule(x, y, z, a, b, r, 0.01), 0.025);
+    return d;
+  });
+  const beak = inHead((x, y, z) =>
+    blend(
+      blend(
+        capsule(x, y, z, [0, 0.965, 0.64], [0, 0.945, 0.9], 0.165, 0.105),
+        capsule(x, y, z, [0, 0.945, 0.9], [0, 0.7, 1.025], 0.105, 0.01),
+        0.05,
+      ),
+      ellipsoid(x, y, z, 0, 1.0, 0.7, 0.13, 0.1, 0.12),
+      0.03,
+    ),
+  );
+  const B = [
+    [-0.55, -0.62, -0.9],
+    [0.55, 0.4, 0.55],
+  ];
+  return [
+    { f: head, m: M.HEAD, ...box(...B, 0.036) },
+    { f: crest, m: M.FUR, ...box([-0.48, 0.02, -0.9], [0.48, 0.56, 0.1], 0.034) },
+    { f: beak, m: M.GLD, ...box([-0.22, -0.36, 0.02], [0.22, 0.2, 0.68], 0.028) },
+    {
+      f: inHead((x, y, z) => hypot(x - EYE[0], y - EYE[1], z - EYE[2]) - 0.086),
+      m: M.EYE,
+      ...box([-0.32, -0.1, 0.06], [0.32, 0.12, 0.3], 0.026),
+    },
+  ];
+}
+export const jawPart = () => [
+  {
+    f: (x, y, z) => capsule(x, y, z, [0, -0.02, 0.04], [0, -0.05, 0.3], 0.1, 0.035),
+    m: M.GLD,
+    ...box([-0.14, -0.16, -0.1], [0.14, 0.12, 0.38], 0.028),
+  },
+];
+
+export function bodyParts() {
+  const fur = (x, y, z) => {
+    x = abs(x);
+    let d = capsule(x, y, z, [0, -0.02, -0.8], [0, -0.05, 0.16], 0.27, 0.37);
+    d = blend(d, ellipsoid(x, y, z, 0.15, -0.05, -0.74, 0.22, 0.27, 0.36), 0.1);
+    d = blend(d, ellipsoid(x, y, z, 0.24, 0.1, 0.08, 0.22, 0.22, 0.34), 0.1);
+    return blend(d, capsule(x, y, z, [0, 0, -0.95], [0, 0.02, -1.22], 0.15, 0.07), 0.1);
+  };
+  const S = []; // backward-pointing spikes around the chest
+  for (let r = 0; r < 2; r++)
+    for (let i = 0; i < 12; i++) {
+      const a = ((i + r * 0.5) / 12) * 2 * PI,
+        low = 0.5 - 0.5 * sin(a),
+        z = r ? 0.3 : 0.12,
+        c = cos(a),
+        s = sin(a);
+      S.push([
+        [c * 0.27, -0.02 + s * 0.27 + (r ? 0.05 : 0), z],
+        [c * 0.45, -0.03 + s * 0.43, z - 0.36 - 0.14 * low],
+        0.13,
+      ]);
+    }
+  const ruff = (x, y, z) => {
+    let d = capsule(x, y, z, [0, -0.05, 0.16], [0, 0.24, 0.76], 0.385, 0.255);
+    for (const [a, b, r] of S) d = blend(d, capsule(x, y, z, a, b, r, 0.014), 0.035);
+    return d;
+  };
+  return [
+    { f: fur, m: M.FUR, ...box([-0.62, -0.52, -1.38], [0.62, 0.46, 0.62], 0.05) },
+    { f: ruff, m: M.RUFF, ...box([-0.6, -0.62, -0.52], [0.6, 0.6, 1.1], 0.042) },
+  ];
+}
+// Legs are modeled hanging straight down from their joint.
+const fringe = [...Array(7)].map((_, t) => {
+  const c = cos(t * 0.8976 + 0.3),
+    s = sin(t * 0.8976 + 0.3);
+  return [[0.055 * c, -0.4, 0.055 * s], [0.1 * c, -0.62 - 0.05 * (t % 2), 0.1 * s], 0.064];
+});
+export const armPart = () => [
+  {
+    f: (x, y, z) => {
+      let d = capsule(x, y, z, [0, 0, 0], [0, -0.48, 0], 0.2, 0.12);
+      for (const [a, b, r] of fringe) d = blend(d, capsule(x, y, z, a, b, r, 0.008), 0.018);
+      return d;
+    },
+    m: M.FUR,
+    ...box([-0.26, -0.74, -0.26], [0.26, 0.26, 0.26], 0.042),
+  },
+];
+export const shinPart = () => [
+  {
+    f: (x, y, z) => capsule(x, y, z, [0, 0.02, 0], [0, -0.52, 0], 0.092, 0.076),
+    m: M.GLD,
+    ...box([-0.14, -0.64, -0.14], [0.14, 0.16, 0.14], 0.036),
+  },
+];
+// Each toe is a chain: knuckle, toe tip, claw root, claw point.
+const OPEN_TOES = [
+  [-0.17, 0.25],
+  [0, 0.33],
+  [0.17, 0.25],
+  [0.02, -0.2],
+].map(([x, z]) => [
+  [x * 0.6, -0.03, z * 0.62],
+  [x, -0.1, z],
+  [x * 1.22, -0.12, z * 1.26],
+  [x * 1.36, -0.26, z * 1.34],
+]);
+const CLOSED_TOES = [
+  [-0.15, 0.2],
+  [0, 0.25],
+  [0.15, 0.2],
+  [0, -0.2],
+].map(([x, z]) => [
+  [x * 0.8, -0.03, z * 0.8],
+  [x * 1.05, -0.17, z * 1.05],
+  [x * 0.95, -0.24, z * 0.95],
+  [x * 0.45, -0.35, z * 0.4],
+]);
+export function footParts(closed) {
+  const toes = closed ? CLOSED_TOES : OPEN_TOES;
+  const foot = (x, y, z) => {
+    let d = ellipsoid(x, y, z, 0, -0.02, 0.02, 0.1, 0.08, 0.11);
+    for (const [knuckle, tip] of toes) {
+      d = blend(d, capsule(x, y, z, [0, -0.03, 0], knuckle, 0.062, 0.056), 0.03);
+      d = blend(d, capsule(x, y, z, knuckle, tip, 0.056, 0.043), 0.02);
+    }
+    return d;
+  };
+  const claw = (x, y, z) => {
+    let d = 9;
+    for (const [, tip, root, point] of toes) {
+      d = min(
+        d,
+        blend(
+          capsule(x, y, z, tip, root, 0.038, 0.032),
+          capsule(x, y, z, root, point, 0.032, 0.005),
+          0.02,
+        ),
+      );
+    }
+    return d;
+  };
+  return [
+    { f: foot, m: M.GLD, ...box([-0.28, -0.26, -0.3], [0.28, 0.12, 0.44], 0.034) },
+    { f: claw, m: M.CLW, ...box([-0.32, -0.4, -0.36], [0.32, 0.02, 0.52], 0.026) },
+  ];
+}
+export const thighPart = () => [
+  {
+    f: (x, y, z) =>
+      blend(
+        ellipsoid(x, y, z, 0, -0.12, 0, 0.19, 0.32, 0.27),
+        capsule(x, y, z, [0, -0.22, 0.02], [0, -0.48, 0.08], 0.17, 0.115),
+        0.1,
+      ),
+    m: M.FUR,
+    ...box([-0.26, -0.68, -0.34], [0.26, 0.28, 0.34], 0.05),
+  },
+];
+export const pawPart = () => [
+  {
+    f: (x, y, z) => {
+      let d = blend(
+        capsule(x, y, z, [0, 0, 0], [0, -0.42, -0.1], 0.118, 0.08),
+        ellipsoid(x, y, z, 0, -0.47, -0.02, 0.105, 0.075, 0.16),
+        0.06,
+      );
+      for (const q of [-0.07, 0, 0.07])
+        d = blend(d, ellipsoid(x, y, z, q, -0.49, 0.11 - abs(q) * 0.4, 0.045, 0.055, 0.08), 0.016);
+      return d;
+    },
+    m: M.FUR,
+    ...box([-0.2, -0.6, -0.26], [0.2, 0.16, 0.26], 0.04),
+  },
+];
+export const tuftPart = () => [
+  {
+    f: (x, y, z) => {
+      let d = ellipsoid(x, y, z, 0, 0.06, 0, 0.12, 0.14, 0.12);
+      for (const [a, b, c, r] of [
+        [-0.13, 0.5, 0, 0.1],
+        [0.13, 0.42, 0.03, 0.09],
+        [-0.02, 0.58, 0.06, 0.09],
+        [-0.16, 0.3, 0.05, 0.07],
+        [0.02, 0.5, -0.09, 0.085],
+        [0.16, 0.25, -0.04, 0.07],
+      ])
+        d = blend(d, capsule(x, y, z, [0, 0.03, 0], [a, b, c], r, 0.008), 0.025);
+      return d;
+    },
+    m: M.CRM,
+    ...box([-0.28, -0.16, -0.24], [0.28, 0.66, 0.24], 0.038),
+  },
+];
+const mirrored = (f) => (x, y, z) => f(abs(x), y, z);
+export function beetleParts() {
+  const body = mirrored((x, y, z) => {
+    let d = ellipsoid(x, y, z, 0, 0, -0.06, 0.15, 0.12, 0.24);
+    for (const q of [-0.1, 0.06, 0.18]) {
+      const knee = [0.27, -0.06, q + 0.03];
+      const leg = blend(
+        capsule(x, y, z, [0.1, -0.04, q], knee, 0.026, 0.022),
+        capsule(x, y, z, knee, [0.33, -0.21, q - 0.02], 0.022, 0.014),
+        0.02,
+      );
+      d = min(d, leg);
+    }
+    return d;
+  });
+  const head = mirrored((x, y, z) =>
+    min(
+      ellipsoid(x, y, z, 0, 0.01, 0.23, 0.12, 0.1, 0.12),
+      capsule(x, y, z, [0.05, 0.06, 0.3], [0.16, 0.2, 0.46], 0.022, 0.016),
+    ),
+  );
+  const shell = mirrored((x, y, z) =>
+    ellipsoid(x * 0.82 + y * 0.57, y * 0.82 - x * 0.57, z, 0.19, 0.1, -0.08, 0.1, 0.035, 0.24),
+  );
+  return [
+    { f: body, m: M.BUG, ...box([-0.4, -0.28, -0.36], [0.4, 0.16, 0.3], 0.034) },
+    { f: head, m: M.SHELL, ...box([-0.24, -0.14, 0.06], [0.24, 0.28, 0.54], 0.03) },
+    { f: shell, m: M.SHELL, ...box([-0.34, -0.02, -0.38], [0.34, 0.4, 0.22], 0.03) },
+  ];
+}
+export function mothParts() {
+  const body = mirrored((x, y, z) =>
+    min(
+      blend(
+        ellipsoid(x, y, z, 0, 0, 0.1, 0.12, 0.12, 0.15),
+        capsule(x, y, z, [0, 0, 0], [0, -0.03, -0.34], 0.1, 0.035),
+        0.06,
+      ),
+      capsule(x, y, z, [0.04, 0.06, 0.2], [0.2, 0.17, 0.4], 0.024, 0.018),
+    ),
+  );
+  return [{ f: body, m: M.MOTH, ...box([-0.28, -0.18, -0.44], [0.28, 0.24, 0.48], 0.032) }];
+}
+export function dragonflyParts() {
+  const tail = (x, y, z) =>
+    blend(
+      ellipsoid(x, y, z, 0, 0, 0.06, 0.1, 0.1, 0.18),
+      capsule(x, y, z, [0, 0, 0], [0, 0.04, -0.82], 0.06, 0.036),
+      0.05,
+    );
+  const eyes = mirrored((x, y, z) => hypot(x - 0.07, y - 0.03, z - 0.27) - 0.085);
+  return [
+    { f: tail, m: M.FLY, ...box([-0.18, -0.16, -0.94], [0.18, 0.18, 0.32], 0.034) },
+    { f: eyes, m: M.SHELL, ...box([-0.2, -0.1, 0.14], [0.2, 0.16, 0.4], 0.03) },
+  ];
+}
+
+/** One feather: unit length along +x, shaped by the logo's blade() outline. */
+export function bladeGeometry() {
+  const P = [],
+    N = [],
+    U = [],
+    I = [],
+    H = [0, 0.08, 0.2, 0.38, 0.56, 0.7, 0.82, 0.92, 1],
+    T = [-1, -0.5, 0, 0.5, 1];
+  const w = (h) =>
+    (0.5 + 0.5 * min(1, h * 2.6)) *
+    (1 - 0.86 * clamp((h - 0.55) / 0.45) ** 1.9) *
+    (h > 0.99 ? 0.3 : 1);
+  for (const s of [1, -1]) {
+    const o = P.length / 3;
+    H.forEach((h) =>
+      T.forEach((t) => {
+        P.push(h, s * sqrt(1 - t * t * 0.98), t * w(h));
+        const l = hypot(1, t * 0.5);
+        N.push(0, s / l, (t * 0.5) / l);
+        U.push(h, t);
+      }),
+    );
+    for (let i = 0; i < H.length - 1; i++)
+      for (let j = 0; j < 4; j++) {
+        const a = o + i * 5 + j,
+          b = a + 5;
+        s > 0 ? I.push(a, a + 1, b, b, a + 1, b + 1) : I.push(a, b, a + 1, b, b + 1, a + 1);
+      }
+  }
+  const g = new BufferGeometry();
+  g.setAttribute('position', new Float32BufferAttribute(P, 3));
+  g.setAttribute('normal', new Float32BufferAttribute(N, 3));
+  g.setAttribute('uv', new Float32BufferAttribute(U, 2));
+  g.setAttribute('aAo', new Float32BufferAttribute(new Float32Array(P.length / 3).fill(1), 1));
+  g.setIndex(I);
+  return g;
+}
+export function plain(g, m) {
+  // give a stock three geometry the attributes the shader reads
+  const n = g.attributes.position.count;
+  g.setAttribute('aAo', new Float32BufferAttribute(new Float32Array(n).fill(1), 1));
+  if (m !== undefined)
+    g.setAttribute('aMat', new Float32BufferAttribute(new Float32Array(n).fill(m), 1));
+  return g;
+}

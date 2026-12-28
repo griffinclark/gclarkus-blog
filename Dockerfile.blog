@@ -26,6 +26,7 @@ WORKDIR /app/apps/blog
 COPY --from=build /app/apps/blog/dist ./dist
 COPY apps/blog/server.mjs ./server.mjs
 COPY apps/blog/analytics.mjs ./analytics.mjs
+COPY apps/blog/compression.mjs ./compression.mjs
 
 USER node
 EXPOSE 8080
