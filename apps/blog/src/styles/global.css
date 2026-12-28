@@ -123,24 +123,6 @@ input {
   white-space: nowrap;
 }
 
-/* The griffin: a band across every page but the homepage, which has GriffinPanel.astro. */
-.griffin {
-  position: relative;
-  overflow: hidden;
-  height: clamp(140px, 18vw, 260px);
-  background: var(--phthalo);
-}
-
-.griffin::before {
-  position: absolute;
-  inset: 0;
-  width: min(1200px, 100%);
-  margin-inline: auto;
-  background: var(--griffin);
-  content: '';
-  mask: url('../assets/griffin.webp') 50% 6% / clamp(720px, 82vw, 1180px) auto no-repeat;
-}
-
 .site-header,
 main,
 .site-footer {
