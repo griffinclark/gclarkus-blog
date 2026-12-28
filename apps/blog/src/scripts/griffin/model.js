@@ -1,10 +1,10 @@
 /*
- * The griffin's shape and colors. This is a port of the vbear logo's 3D model
+ * Shapes and colors. The griffin is a port of the vbear logo's 3D model
  * (docs/logo/source/griffin_detailed.py in griffinclark/vbear) in a flying pose:
  * the same head, talons, feather outline and color ramps. When the logo changes,
- * change this to match.
+ * change this to match. The animals, faeries and knights belong to this page alone.
  */
-import { BufferGeometry, Float32BufferAttribute } from 'three';
+import { BufferGeometry, CylinderGeometry, Float32BufferAttribute } from 'three';
 import { abs, clamp, cos, hypot, max, min, PI, sin, sqrt } from './math.js';
 
 /** Color ramps, dark to light. */
@@ -19,10 +19,14 @@ export const RAMPS = {
   EYE: '091811 a9691d f6c263 ffd98a fff6da ffffff',
   HEAD: '3f6256 83a093 c6c8b9 ece4d3 fffaf0 ffffff',
   RUFF: '3f6256 83a093 c6c8b9 ece4d3 fffaf0 ffffff',
-  BUG: '3d0f14 86211f cf3f2c ff6b45 ffa479 ffe3cf',
-  MOTH: '2a1a3d 4b2f6b 7a55a3 a884cf cdb4ea f3eafd',
-  FLY: '0b2a3d 12507a 1f86bf 4fb8e6 9fdcf7 e9f8ff',
-  SHELL: '1a0a10 3a141c 5e2228 8d3a36 c96a55 ffc4a8',
+  WOOL: '4a5a5c 7f9092 b9c4c0 e6e8df fdfbf4 ffffff',
+  FAWN: '3a1d10 6b3a1e a5622f cf8c4c ecb981 fbe6c8',
+  HIDE: '24130f 45261d 714132 9c6248 c98f6e efc9ab',
+  DRAKE: '2a1a3d 4b2f6b 7a55a3 a884cf cdb4ea f3eafd',
+  FAE: '7a2257 b8458a e873b4 ff9fd2 ffd0ea fff4fb',
+  CLOTH: '3d0f14 86211f cf3f2c ff6b45 ffa479 ffe3cf',
+  STEEL: '1a242c 3a4a57 6b7f8d 9fb4c0 d3e2e9 ffffff',
+  COAL: '0b0d10 171b20 262d34 3c4650 63717d a9b6bf',
 };
 export const MATERIALS = Object.keys(RAMPS);
 /** The row of each material in the ramp texture. */
@@ -403,62 +407,266 @@ export const tuftPart = () => [
     ...box([-0.28, -0.16, -0.24], [0.28, 0.66, 0.24], 0.038),
   },
 ];
+/* ---------- Prey ---------- */
+// Each faces +z, with its middle at the origin. Legs are added by prey.js, so they can run.
 const mirrored = (f) => (x, y, z) => f(abs(x), y, z);
-export function beetleParts() {
-  const body = mirrored((x, y, z) => {
-    let d = ellipsoid(x, y, z, 0, 0, -0.06, 0.15, 0.12, 0.24);
-    for (const q of [-0.1, 0.06, 0.18]) {
-      const knee = [0.27, -0.06, q + 0.03];
-      const leg = blend(
-        capsule(x, y, z, [0.1, -0.04, q], knee, 0.026, 0.022),
-        capsule(x, y, z, knee, [0.33, -0.21, q - 0.02], 0.022, 0.014),
-        0.02,
+/** Joins capsules, each [from, to, radius, end radius], into one smooth shape. */
+const limbs =
+  (k, ...pieces) =>
+  (x, y, z) =>
+    pieces.reduce((d, piece) => {
+      const next = capsule(x, y, z, ...piece);
+      return d === null ? next : blend(d, next, k);
+    }, null);
+const part = (m, cell, lo, hi, f) => ({ f: mirrored(f), m, ...box(lo, hi, cell) });
+
+export function sheepParts() {
+  return [
+    part(M.WOOL, 0.042, [-0.38, -0.36, -0.54], [0.38, 0.42, 0.62], (x, y, z) => {
+      const fleece = blend(
+        ellipsoid(x, y, z, 0, 0, -0.04, 0.28, 0.27, 0.42),
+        ellipsoid(x, y, z, 0, 0.24, 0.42, 0.11, 0.1, 0.12),
+        0.05,
       );
-      d = min(d, leg);
-    }
-    return d;
-  });
-  const head = mirrored((x, y, z) =>
-    min(
-      ellipsoid(x, y, z, 0, 0.01, 0.23, 0.12, 0.1, 0.12),
-      capsule(x, y, z, [0.05, 0.06, 0.3], [0.16, 0.2, 0.46], 0.022, 0.016),
-    ),
-  );
-  const shell = mirrored((x, y, z) =>
-    ellipsoid(x * 0.82 + y * 0.57, y * 0.82 - x * 0.57, z, 0.19, 0.1, -0.08, 0.1, 0.035, 0.24),
-  );
-  return [
-    { f: body, m: M.BUG, ...box([-0.4, -0.28, -0.36], [0.4, 0.16, 0.3], 0.034) },
-    { f: head, m: M.SHELL, ...box([-0.24, -0.14, 0.06], [0.24, 0.28, 0.54], 0.03) },
-    { f: shell, m: M.SHELL, ...box([-0.34, -0.02, -0.38], [0.34, 0.4, 0.22], 0.03) },
-  ];
-}
-export function mothParts() {
-  const body = mirrored((x, y, z) =>
-    min(
-      blend(
-        ellipsoid(x, y, z, 0, 0, 0.1, 0.12, 0.12, 0.15),
-        capsule(x, y, z, [0, 0, 0], [0, -0.03, -0.34], 0.1, 0.035),
-        0.06,
+      return fleece - 0.024 * sin(x * 19) * sin(y * 19 + 1) * sin(z * 19);
+    }),
+    part(M.COAL, 0.032, [-0.32, -0.14, 0.28], [0.32, 0.3, 0.8], (x, y, z) =>
+      min(
+        ellipsoid(x, y, z, 0, 0.09, 0.54, 0.105, 0.13, 0.18),
+        capsule(x, y, z, [0.08, 0.15, 0.46], [0.26, 0.1, 0.42], 0.045, 0.03),
       ),
-      capsule(x, y, z, [0.04, 0.06, 0.2], [0.2, 0.17, 0.4], 0.024, 0.018),
     ),
-  );
-  return [{ f: body, m: M.MOTH, ...box([-0.28, -0.18, -0.44], [0.28, 0.24, 0.48], 0.032) }];
-}
-export function dragonflyParts() {
-  const tail = (x, y, z) =>
-    blend(
-      ellipsoid(x, y, z, 0, 0, 0.06, 0.1, 0.1, 0.18),
-      capsule(x, y, z, [0, 0, 0], [0, 0.04, -0.82], 0.06, 0.036),
-      0.05,
-    );
-  const eyes = mirrored((x, y, z) => hypot(x - 0.07, y - 0.03, z - 0.27) - 0.085);
-  return [
-    { f: tail, m: M.FLY, ...box([-0.18, -0.16, -0.94], [0.18, 0.18, 0.32], 0.034) },
-    { f: eyes, m: M.SHELL, ...box([-0.2, -0.1, 0.14], [0.2, 0.16, 0.4], 0.03) },
   ];
 }
+
+const antlers = (x, y, z, width, height) =>
+  limbs(
+    0.015,
+    [[0.04, 0, 0], [0.55 * width, 0.5 * height, -0.1], 0.032, 0.028],
+    [[0.55 * width, 0.5 * height, -0.1], [0.7 * width, height, 0.02], 0.028, 0.022],
+    [[0.45 * width, 0.42 * height, -0.08], [0.4 * width, 0.72 * height, 0.12], 0.026, 0.022],
+    [[0.55 * width, 0.5 * height, -0.1], [width, 0.74 * height, -0.14], 0.026, 0.022],
+  )(x, y, z);
+
+export function deerParts() {
+  return [
+    part(M.FAWN, 0.04, [-0.32, -0.28, -0.62], [0.32, 0.76, 0.88], (x, y, z) => {
+      const body = limbs(
+        0.08,
+        [[0, 0, -0.34], [0, 0.01, 0.28], 0.2, 0.2],
+        [[0, 0.08, 0.32], [0, 0.44, 0.52], 0.13, 0.09],
+        [[0, 0.46, 0.52], [0, 0.4, 0.76], 0.1, 0.055],
+      )(x, y, z);
+      return min(body, capsule(x, y, z, [0.06, 0.52, 0.46], [0.23, 0.58, 0.4], 0.045, 0.028));
+    }),
+    part(M.CRM, 0.03, [-0.44, 0.44, 0.24], [0.44, 1.1, 0.72], (x, y, z) =>
+      antlers(x, y - 0.52, z - 0.48, 0.34, 0.5),
+    ),
+    part(M.CRM, 0.034, [-0.14, -0.04, -0.7], [0.14, 0.26, -0.42], (x, y, z) =>
+      ellipsoid(x, y, z, 0, 0.1, -0.55, 0.07, 0.1, 0.08),
+    ),
+  ];
+}
+
+export function rabbitParts(horned = false) {
+  const parts = [
+    part(M.FAWN, 0.03, [-0.24, -0.24, -0.36], [0.24, 0.62, 0.4], (x, y, z) => {
+      let d = blend(
+        ellipsoid(x, y, z, 0, 0, -0.07, 0.15, 0.16, 0.23),
+        ellipsoid(x, y, z, 0.1, -0.05, -0.15, 0.08, 0.12, 0.13),
+        0.04,
+      );
+      d = blend(d, ellipsoid(x, y, z, 0, 0.14, 0.18, 0.11, 0.11, 0.14), 0.05);
+      return min(d, capsule(x, y, z, [0.045, 0.22, 0.14], [0.1, 0.52, 0.02], 0.045, 0.034));
+    }),
+    part(M.WOOL, 0.03, [-0.12, -0.1, -0.42], [0.12, 0.16, -0.18], (x, y, z) =>
+      ellipsoid(x, y, z, 0, 0.03, -0.3, 0.08, 0.08, 0.08),
+    ),
+  ];
+  if (horned)
+    parts.push(
+      part(M.CRM, 0.028, [-0.4, 0.14, 0.04], [0.4, 0.66, 0.42], (x, y, z) =>
+        antlers(x, y - 0.21, z - 0.24, 0.3, 0.38),
+      ),
+    );
+  return parts;
+}
+
+export function boarParts() {
+  return [
+    part(M.HIDE, 0.042, [-0.34, -0.36, -0.52], [0.34, 0.42, 0.84], (x, y, z) => {
+      const body = blend(
+        ellipsoid(x, y, z, 0, 0, -0.04, 0.23, 0.24, 0.43),
+        ellipsoid(x, y, z, 0, 0.06, 0.2, 0.21, 0.26, 0.26),
+        0.08,
+      );
+      const head = blend(body, capsule(x, y, z, [0, 0.02, 0.4], [0, -0.1, 0.72], 0.17, 0.08), 0.06);
+      return min(head, capsule(x, y, z, [0.09, 0.16, 0.42], [0.17, 0.3, 0.4], 0.05, 0.03));
+    }),
+    part(M.COAL, 0.036, [-0.12, 0.12, -0.48], [0.12, 0.5, 0.42], (x, y, z) =>
+      limbs(
+        0.03,
+        [[0, 0.24, -0.36], [0, 0.31, 0.04], 0.045, 0.065],
+        [[0, 0.31, 0.04], [0, 0.32, 0.3], 0.065, 0.05],
+      )(x, y, z),
+    ),
+    part(M.CRM, 0.026, [-0.24, -0.2, 0.52], [0.24, 0.16, 0.86], (x, y, z) =>
+      capsule(x, y, z, [0.08, -0.1, 0.66], [0.17, 0.06, 0.72], 0.034, 0.024),
+    ),
+  ];
+}
+
+export function unicornParts() {
+  return [
+    part(M.WOOL, 0.04, [-0.3, -0.3, -0.6], [0.3, 0.84, 0.94], (x, y, z) => {
+      const body = limbs(
+        0.08,
+        [[0, 0, -0.3], [0, 0, 0.28], 0.22, 0.21],
+        [[0, 0.1, 0.32], [0, 0.5, 0.54], 0.15, 0.1],
+        [[0, 0.52, 0.54], [0, 0.38, 0.82], 0.11, 0.07],
+      )(x, y, z);
+      return min(body, capsule(x, y, z, [0.05, 0.6, 0.5], [0.09, 0.74, 0.46], 0.04, 0.026));
+    }),
+    part(M.FAE, 0.036, [-0.18, -0.46, -0.94], [0.18, 0.84, 0.6], (x, y, z) =>
+      min(
+        limbs(
+          0.03,
+          [[0, 0.68, 0.5], [0, 0.44, 0.34], 0.07, 0.09],
+          [[0, 0.44, 0.34], [0, 0.16, 0.2], 0.09, 0.06],
+        )(x, y, z),
+        limbs(
+          0.03,
+          [[0, 0.1, -0.5], [0, 0.02, -0.7], 0.06, 0.09],
+          [[0, 0.02, -0.7], [0, -0.34, -0.78], 0.09, 0.04],
+        )(x, y, z),
+      ),
+    ),
+    part(M.GLD, 0.028, [-0.1, 0.52, 0.56], [0.1, 1.18, 0.98], (x, y, z) =>
+      capsule(x, y, z, [0, 0.6, 0.66], [0, 1.08, 0.88], 0.05, 0.022),
+    ),
+  ];
+}
+
+export function gooseParts() {
+  return [
+    part(M.WOOL, 0.034, [-0.24, -0.22, -0.52], [0.24, 0.32, 0.74], (x, y, z) =>
+      limbs(
+        0.06,
+        [[0, 0, -0.12], [0, 0, 0.1], 0.15, 0.14],
+        [[0, 0.02, -0.2], [0, 0.05, -0.44], 0.1, 0.05],
+        [[0, 0.03, 0.16], [0, 0.13, 0.52], 0.08, 0.05],
+        [[0, 0.14, 0.54], [0, 0.14, 0.6], 0.075, 0.07],
+      )(x, y, z),
+    ),
+    part(M.GLD, 0.028, [-0.1, 0.02, 0.56], [0.1, 0.24, 0.86], (x, y, z) =>
+      capsule(x, y, z, [0, 0.13, 0.64], [0, 0.1, 0.78], 0.045, 0.026),
+    ),
+  ];
+}
+
+export function wyrmlingParts() {
+  return [
+    part(M.DRAKE, 0.036, [-0.24, -0.26, -1.06], [0.24, 0.48, 0.88], (x, y, z) => {
+      const body = limbs(
+        0.06,
+        [[0, 0, 0.2], [0, -0.04, -0.24], 0.16, 0.12],
+        [[0, -0.04, -0.24], [0, 0.04, -0.94], 0.11, 0.032],
+        [[0, 0.05, 0.26], [0, 0.22, 0.46], 0.1, 0.085],
+        [[0, 0.26, 0.5], [0, 0.2, 0.74], 0.105, 0.06],
+      )(x, y, z);
+      return min(body, capsule(x, y, z, [0.09, -0.1, 0.1], [0.14, -0.2, -0.06], 0.05, 0.035));
+    }),
+    part(M.GLD, 0.03, [-0.2, -0.24, -0.4], [0.2, 0.56, 0.64], (x, y, z) =>
+      min(
+        ellipsoid(x, y, z, 0, -0.09, 0.02, 0.1, 0.1, 0.26),
+        capsule(x, y, z, [0.05, 0.32, 0.48], [0.11, 0.48, 0.32], 0.036, 0.024),
+      ),
+    ),
+  ];
+}
+
+export function faerieParts() {
+  return [
+    part(M.FAE, 0.028, [-0.2, -0.36, -0.24], [0.2, 0.12, 0.16], (x, y, z) =>
+      capsule(x, y, z, [0, 0.03, 0], [0, -0.2, -0.05], 0.06, 0.115),
+    ),
+    part(M.GLD, 0.028, [-0.18, 0.02, -0.24], [0.18, 0.44, 0.14], (x, y, z) =>
+      min(
+        ellipsoid(x, y, z, 0, 0.21, -0.04, 0.12, 0.12, 0.1),
+        ellipsoid(x, y, z, 0, 0.34, -0.05, 0.05, 0.055, 0.05), // a bun
+      ),
+    ),
+    part(M.CRM, 0.026, [-0.32, -0.58, -0.26], [0.32, 0.32, 0.26], (x, y, z) =>
+      min(
+        ellipsoid(x, y, z, 0, 0.17, 0.03, 0.095, 0.095, 0.085),
+        min(
+          capsule(x, y, z, [0.05, 0.02, 0.01], [0.2, -0.05, 0.12], 0.034, 0.028),
+          capsule(x, y, z, [0.045, -0.26, -0.06], [0.06, -0.48, -0.16], 0.036, 0.028),
+        ),
+      ),
+    ),
+  ];
+}
+
+/* ---------- Knights ---------- */
+export function knightParts() {
+  return [
+    part(M.CLOTH, 0.036, [-0.28, -0.32, -0.24], [0.28, 0.36, 0.24], (x, y, z) =>
+      blend(
+        capsule(x, y, z, [0, -0.02, 0], [0, 0.2, 0], 0.16, 0.15),
+        ellipsoid(x, y, z, 0, -0.17, 0, 0.21, 0.1, 0.17),
+        0.05,
+      ),
+    ),
+    part(M.STEEL, 0.034, [-0.34, 0.14, -0.22], [0.34, 0.76, 0.24], (x, y, z) =>
+      min(
+        ellipsoid(x, y, z, 0, 0.5, 0, 0.15, 0.18, 0.16),
+        ellipsoid(x, y, z, 0.21, 0.26, 0, 0.09, 0.08, 0.09),
+      ),
+    ),
+    part(M.COAL, 0.024, [-0.18, 0.42, 0.02], [0.18, 0.6, 0.22], (x, y, z) =>
+      ellipsoid(x, y, z, 0, 0.51, 0.12, 0.12, 0.03, 0.06),
+    ),
+    part(M.CLOTH, 0.032, [-0.12, 0.54, -0.42], [0.12, 0.98, 0.14], (x, y, z) =>
+      limbs(
+        0.03,
+        [[0, 0.66, 0.02], [0, 0.84, -0.08], 0.045, 0.07],
+        [[0, 0.84, -0.08], [0, 0.66, -0.3], 0.07, 0.035],
+      )(x, y, z),
+    ),
+  ];
+}
+/** An arm held straight out along +z, with a sword in line with it. */
+export function swordParts() {
+  return [
+    part(M.STEEL, 0.032, [-0.12, -0.12, -0.1], [0.12, 0.12, 1.2], (x, y, z) =>
+      min(
+        capsule(x, y, z, [0, 0, 0], [0, 0, 0.26], 0.065, 0.055),
+        capsule(x, y, z, [0, 0, 0.36], [0, 0, 1.1], 0.042, 0.026),
+      ),
+    ),
+    part(M.GLD, 0.028, [-0.2, -0.1, 0.24], [0.2, 0.1, 0.46], (x, y, z) =>
+      capsule(x, y, z, [0, 0, 0.34], [0.13, 0, 0.36], 0.04, 0.034),
+    ),
+  ];
+}
+export function shieldParts() {
+  return [
+    part(M.CRM, 0.032, [-0.26, -0.36, -0.12], [0.26, 0.28, 0.12], (x, y, z) =>
+      ellipsoid(x, y, z, 0, 0, 0, 0.2 * (1 - 0.7 * clamp(-y / 0.36)) + 0.02, 0.28, 0.05),
+    ),
+    part(M.CLOTH, 0.028, [-0.2, -0.26, -0.04], [0.2, 0.22, 0.14], (x, y, z) =>
+      min(
+        capsule(x, y, z, [0, 0.14, 0.045], [0, -0.18, 0.045], 0.032, 0.032),
+        capsule(x, y, z, [0, 0.05, 0.045], [0.11, 0.05, 0.035], 0.032, 0.032),
+      ),
+    ),
+  ];
+}
+
+/** A straight leg of unit length and radius, hanging down from its joint. */
+export const legGeometry = (material) =>
+  plain(new CylinderGeometry(1, 0.8, 1, 6).translate(0, -0.5, 0), material);
 
 /** One feather: unit length along +x, shaped by the logo's blade() outline. */
 export function bladeGeometry() {

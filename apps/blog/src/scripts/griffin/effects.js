@@ -1,19 +1,37 @@
-/* Pixel shrapnel and speed lines: one instanced cube mesh. */
-import { BoxGeometry, InstancedBufferAttribute, InstancedMesh, Matrix4, Vector3 } from 'three';
-import { abs, min, random, smooth } from './math.js';
+/* Pixel shrapnel and speed lines, in one instanced cube mesh, and shadows on the grass. */
+import {
+  BoxGeometry,
+  CircleGeometry,
+  InstancedBufferAttribute,
+  InstancedBufferGeometry,
+  InstancedMesh,
+  Matrix4,
+  Mesh,
+  Vector3,
+} from 'three';
+import { abs, min, PI, random, smooth } from './math.js';
 import { M, plain } from './model.js';
 
 const LINES = 26;
 const TOTAL = 150;
 const RANGE = [5, 6, 7];
+const SHADOWS = 24;
 
-export function createEffects(scene, material) {
+export function createEffects(scene, material, shadowMaterial) {
   const geometry = plain(new BoxGeometry(1, 1, 1));
   const colors = new InstancedBufferAttribute(new Float32Array(TOTAL).fill(M.W2), 1);
   geometry.setAttribute('aMat', colors);
   const mesh = new InstancedMesh(geometry, material, TOTAL);
   mesh.frustumCulled = false;
   scene.add(mesh);
+
+  const patch = new InstancedBufferGeometry().copy(new CircleGeometry(1, 10).rotateX(-PI / 2));
+  const spots = new InstancedBufferAttribute(new Float32Array(SHADOWS * 3), 3);
+  patch.setAttribute('aSpot', spots);
+  patch.instanceCount = 0;
+  const shadows = new Mesh(patch, shadowMaterial);
+  shadows.frustumCulled = false;
+  scene.add(shadows);
 
   const lines = Array.from(
     { length: LINES },
@@ -34,6 +52,17 @@ export function createEffects(scene, material) {
   const wide = new Vector3();
 
   return {
+    /** Drops a shadow for this step. Call clearShade first, then once per animal. */
+    shade(x, z, radius) {
+      if (patch.instanceCount === SHADOWS) return;
+      spots.setXYZ(patch.instanceCount, x, z, radius);
+      patch.instanceCount += 1;
+      spots.needsUpdate = true;
+    },
+    clearShade() {
+      patch.instanceCount = 0;
+    },
+
     burst(position, count, materials, power, drift, scale = 1) {
       for (let i = 0; i < count; i++) {
         const bit = bits[next];

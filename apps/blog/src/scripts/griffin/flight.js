@@ -3,8 +3,23 @@
  * direction to steer in; step() eases the griffin toward it.
  */
 import { Vector3 } from 'three';
-import { abs, atan2, clamp, cos, damp, exp, max, mix, PI, random, sin, smooth } from './math.js';
-import { hill } from './shaders.js';
+import { hill, meadow } from './land.js';
+import {
+  abs,
+  atan2,
+  clamp,
+  cos,
+  damp,
+  exp,
+  hypot,
+  max,
+  mix,
+  PI,
+  random,
+  sin,
+  smooth,
+} from './math.js';
+import { M } from './model.js';
 
 const TURN = 2 * PI;
 const chance = (odds) => Math.random() < odds;
@@ -18,6 +33,8 @@ const MEALS = {
   beak: { hold: 0, bites: [0.75, 1.1] },
 };
 
+const BRAKES = { strike: 5, shooed: 6 }; // how fast it changes speed
+
 /** Deals items in random order, all of them before any repeats. */
 function deck(...items) {
   let left = [];
@@ -28,7 +45,12 @@ function deck(...items) {
 }
 
 export function createFlight({ griffin, prey, effects, view, onCatch }) {
-  const nextPrey = deck('beetle', 'moth', 'dragonfly', 'gnats', 'beetle', 'dragonfly');
+  const nextPrey = deck(
+    ...['sheep', 'deer', 'rabbit', 'boar', 'sheep', 'unicorn', 'jackalope'],
+    ...['faerie', 'faerie', 'wyrmling', 'goose'],
+  );
+  const nextFlier = deck('faerie', 'goose', 'wyrmling');
+  const nextGuard = deck(0, 1, 0, 2, 0); // knights watching over the ground animals
   const nextStunt = deck('roll', 'loop', 'hover', 'doubleRoll', 'reverse', 'roll', 'loop');
 
   const s = {
@@ -64,6 +86,10 @@ export function createFlight({ griffin, prey, effects, view, onCatch }) {
     wait: 2.2,
     stunts: 0,
     target: null,
+    // What it will find next. It always starts with something on the ground.
+    coming: { name: chance(0.5) ? 'sheep' : 'deer', guards: chance(0.4) ? 1 : 0 },
+    foe: null, // the knight driving it off
+    struck: false, // whether the blow has landed yet
     blind: 0,
     chased: 0,
     bites: 0,
@@ -91,12 +117,14 @@ export function createFlight({ griffin, prey, effects, view, onCatch }) {
   const nearest = () => {
     let best = null;
     let distance = Infinity;
-    for (const bug of prey.list) {
-      const gap = bug.position.distanceTo(s.pos);
-      if (!bug.held && gap < distance) [best, distance] = [bug, gap];
+    for (const animal of prey.list) {
+      const gap = animal.position.distanceTo(s.pos);
+      if (!animal.held && !animal.band.safe && gap < distance) [best, distance] = [animal, gap];
     }
     return best;
   };
+  /** The lowest it can fly: above the treetops, or just over the grass in a meadow. */
+  const floor = (x, z) => hill(x, z) + mix(4.4, 1.15, meadow(x, z));
 
   /** Picks a fresh course, so no two passes look alike. */
   function resumeCruise() {
@@ -114,31 +142,39 @@ export function createFlight({ griffin, prey, effects, view, onCatch }) {
     else enter(name);
   }
 
-  const crumbs = (bug, count, power) =>
-    effects.burst(bug.position, count, bug.kind.colors, power, s.velocity, 0.62);
+  const crumbs = (animal, count, power) =>
+    effects.burst(animal.position, count, animal.kind.colors, power, s.velocity, 0.62);
 
-  function swallow(bug) {
-    crumbs(bug, 6, 1.5);
-    prey.remove(bug);
+  function swallow(animal) {
+    crumbs(animal, 6, 1.5);
+    prey.remove(animal);
     s.caught += 1;
     onCatch(s.caught);
   }
 
-  function grab(bug) {
-    if (bug.name === 'gnats') {
-      swallow(bug); // snapped up whole, then on to the next
+  function grab(animal) {
+    if (animal.kind.whole) {
+      swallow(animal); // snapped up, then on to the next
       s.target = nearest();
       s.chased = 0;
       if (s.target) enter('chase');
       else resumeCruise();
       return;
     }
-    bug.held = true;
-    crumbs(bug, 5, 2.4);
+    animal.held = true;
+    prey.spare(animal.band); // one is enough: the rest get away
+    crumbs(animal, 5, 2.4);
     s.freeze = 0.08;
     s.shake = 0.7;
     s.side = sin(s.yaw) < 0 ? -1 : 1;
     enter('eat');
+  }
+
+  function flee(knight) {
+    s.foe = knight;
+    s.struck = false;
+    prey.repel(knight.band);
+    enter('shooed');
   }
 
   const modes = {
@@ -157,7 +193,10 @@ export function createFlight({ griffin, prey, effects, view, onCatch }) {
           stunt(nextStunt());
           return;
         }
-        prey.arrive(nextPrey(), s, view.forward, view.spread);
+        s.coming ??= { name: nextPrey(), guards: nextGuard() };
+        const { name, guards } = s.coming;
+        if (prey.arrive(name, s, view.forward, view.spread, guards)) s.coming = null;
+        else s.wait = s.t + 0.3; // no meadow in reach yet
         s.target = nearest();
       }
       if (s.target) {
@@ -180,11 +219,14 @@ export function createFlight({ griffin, prey, effects, view, onCatch }) {
     },
 
     chase(dt) {
-      const bug = s.target;
-      const beak = bug.kind.catch === 'beak';
-      griffin[bug.kind.catch](grip);
-      aim.copy(bug.position).addScaledVector(bug.velocity, 0.12).sub(grip);
+      const animal = s.target;
+      const beak = animal.kind.catch === 'beak';
+      griffin[animal.kind.catch](grip);
+      aim.copy(animal.position).addScaledVector(animal.velocity, 0.12).sub(grip);
       const distance = max(aim.length(), 0.01);
+      const flat = hypot(aim.x, aim.z);
+      const grounded = Boolean(animal.kind.legs);
+      if (grounded) aim.y += max(0, flat - 11) * 0.55; // stays high, then stoops
       const down = clamp((-aim.y / distance) * 1.6);
       s.chased += dt;
       s.blind -= dt;
@@ -197,20 +239,22 @@ export function createFlight({ griffin, prey, effects, view, onCatch }) {
       goal.turn = 3.4;
       goal.dive = 3.2;
       if (s.blind > 0) return;
+      const knight = prey.defender(animal);
+      if (knight && distance < 5) return flee(knight);
       const behind = aim.dot(forward) / distance < -0.45;
       if (behind && s.t > 0.2 && s.chased < 5 && distance > 4) return enter('reverse');
-      if (distance < 7.5 && bug.dodges > 0 && s.chased < 6) {
-        prey.swerve(bug);
+      if (distance < 7.5 && animal.dodges > 0 && s.chased < 6) {
+        prey.swerve(animal);
         if (!s.turning && chance(0.45)) spin(chance(0.5) ? 1 : -1, 0.85);
       }
       if (distance < (beak ? 3.6 : 5)) enter('strike');
     },
 
     strike(dt) {
-      const bug = s.target;
-      const beak = bug.kind.catch === 'beak';
-      griffin[bug.kind.catch](grip);
-      aim.copy(bug.position).addScaledVector(bug.velocity, 0.12).sub(grip);
+      const animal = s.target;
+      const beak = animal.kind.catch === 'beak';
+      griffin[animal.kind.catch](grip);
+      aim.copy(animal.position).addScaledVector(animal.velocity, 0.12).sub(grip);
       want.copy(aim);
       const distance = aim.length();
       s.chased += dt;
@@ -220,48 +264,78 @@ export function createFlight({ griffin, prey, effects, view, onCatch }) {
       goal.reach = beak ? 0 : 1;
       goal.jaw = 1;
       goal.turn = goal.dive = 6;
-      if (bug.escapes > 0 && distance < 2.2) {
-        prey.escape(bug, s);
+      if (animal.escapes > 0 && distance < 2.2) {
+        prey.escape(animal, s);
         s.blind = 0.35;
         return enter('chase');
       }
-      if (s.t > 0.18) bug.position.lerp(grip, 1 - exp(-dt * 14 * s.t));
-      if (distance < 0.5 || s.t > 0.95) grab(bug);
+      if (s.t > 0.18) animal.position.lerp(grip, 1 - exp(-dt * 14 * s.t));
+      if (distance < 0.5 || s.t > 0.95) grab(animal);
     },
 
     // Carries its catch, turns toward the viewer, and eats it in a few bites.
     eat() {
-      const bug = s.target;
-      const { hold, bites } = MEALS[bug?.kind.catch ?? s.meal];
+      const animal = s.target;
+      const { hold, bites } = MEALS[animal?.kind.catch ?? s.meal];
       const talons = hold > 0;
-      if (bug) s.meal = bug.kind.catch;
-      heading(want, s.side * 1.2, 0.2);
-      goal.speed = 6.5;
+      if (animal) s.meal = animal.kind.catch;
+      const climb = smooth(9, 5, s.pos.y - hill(s.pos.x, s.pos.z)); // up out of a meadow
+      heading(want, s.side * 1.2, mix(0.2, 0.7, climb));
+      goal.speed = mix(6.5, 8, climb);
       goal.amp = 0.42;
       goal.rate = 1.25;
       goal.turn = 2.4;
       goal.dive = 2;
-      goal.hold = bug && talons ? 1 : 0;
+      goal.hold = animal && talons ? 1 : 0;
       goal.raise = talons && s.t > hold ? 1 : 0;
-      goal.bow = bug && s.t > hold ? (talons ? 1 : 0.35) : 0;
+      goal.bow = animal && s.t > hold ? (talons ? 1 : 0.35) : 0;
       goal.worry = !talons && s.t > 0.12 && s.t < 0.5 ? 1 : 0;
 
       const next = bites.find((bite) => bite > s.t);
       const last = bites.at(-1);
-      if (bug) goal.jaw = next - s.t < 0.2 ? 1 : talons ? 0 : 0.35;
+      if (animal) goal.jaw = next - s.t < 0.2 ? 1 : talons ? 0 : 0.35;
       const taken = bites.filter((bite) => bite <= s.t).length;
-      if (bug && taken > s.bites) {
+      if (animal && taken > s.bites) {
         s.bites = taken;
-        bug.left = 1 - taken / bites.length;
-        if (s.t < last) crumbs(bug, 5, 1.3);
+        animal.left = 1 - taken / bites.length;
+        if (s.t < last) crumbs(animal, 5, 1.3);
         else {
-          swallow(bug);
+          swallow(animal);
           s.target = null;
         }
       }
       if (s.t < last + 0.45) return;
       resumeCruise();
       if (chance(0.4)) spin(chance(0.5) ? 1 : -1, 1.1); // victory roll
+    },
+
+    // A knight drives it off: it rears back, loses a few feathers and flaps away squawking.
+    shooed() {
+      const { position } = s.foe;
+      aim.copy(s.pos).sub(position).setY(0).normalize();
+      const rearing = s.t < 0.55;
+      if (rearing) heading(want, s.yaw, 0.35);
+      else want.set(aim.x, s.t < 1.6 ? 0.9 : 0.4, aim.z);
+      goal.speed = rearing ? -3.5 : 9;
+      goal.flare = rearing ? 1 : 0;
+      goal.reach = rearing ? 0.8 : 0;
+      goal.amp = 0.95;
+      goal.rate = 2.5;
+      goal.turn = 4.2;
+      goal.dive = 5;
+      goal.jaw = s.t < 1.9 && sin(s.t * 15) > -0.4 ? 1 : 0;
+      goal.worry = s.t > 0.2 && s.t < 0.9 ? 1 : 0;
+      if (!s.struck && s.t > 0.16) {
+        s.struck = true;
+        aim.copy(s.pos).lerp(position, 0.4);
+        effects.burst(aim, 14, [M.W1, M.W2, M.W3, M.CRM], 3.4, s.velocity, 0.95);
+        s.freeze = 0.07;
+        s.shake = 0.9;
+      }
+      if (s.t < 2.3) return;
+      prey.spare(s.foe.band);
+      s.foe = s.target = null;
+      resumeCruise();
     },
 
     // All the way over, back to where it started.
@@ -316,6 +390,9 @@ export function createFlight({ griffin, prey, effects, view, onCatch }) {
 
   function steer(dt) {
     want.normalize();
+    // Pulls up before the trees at the edge of a meadow.
+    if (s.pos.y < floor(s.pos.x + forward.x * 4, s.pos.z + forward.z * 4))
+      want.y = max(want.y, 0.75);
     const turn = atan2(want.x, want.z) - s.yaw;
     const yaw = atan2(sin(turn), cos(turn)) * 2.2;
     const pitch = Math.asin(clamp(want.y, -0.95, 0.95));
@@ -357,7 +434,7 @@ export function createFlight({ griffin, prey, effects, view, onCatch }) {
       else s.yawRate = damp(s.yawRate, 0, 5, dt);
       s.yaw += s.yawRate * dt;
       s.roll = damp(s.roll, clamp(-s.yawRate * 0.85, -1, 1), 4, dt);
-      s.speed = damp(s.speed, goal.speed, s.mode === 'strike' ? 5 : 2.4, dt);
+      s.speed = damp(s.speed, goal.speed, BRAKES[s.mode] ?? 2.4, dt);
 
       if (s.turning) {
         const { start, end, duration } = s.turning;
@@ -375,7 +452,7 @@ export function createFlight({ griffin, prey, effects, view, onCatch }) {
       heading(forward, s.yaw, s.pitch);
       s.velocity.copy(forward).multiplyScalar(s.speed);
       s.pos.addScaledVector(s.velocity, dt);
-      s.pos.y = max(s.pos.y, hill(s.pos.x, s.pos.z) + 4.4);
+      s.pos.y = max(s.pos.y, floor(s.pos.x, s.pos.z));
 
       s.amp = damp(s.amp, goal.amp, 5, dt);
       s.rate = damp(s.rate, goal.rate, 4, dt);
@@ -399,10 +476,10 @@ export function createFlight({ griffin, prey, effects, view, onCatch }) {
     /** Lets the panel release something at a chosen point. */
     release(position) {
       const velocity = heading(new Vector3(), s.yaw, 0).multiplyScalar(5.7);
-      prey.release(nextPrey(), position, velocity);
+      prey.release(nextFlier(), position, velocity);
     },
-    lost(bug) {
-      if (s.target !== bug) return;
+    lost(animal) {
+      if (s.target !== animal) return;
       s.target = null;
       if (s.mode !== 'loop' && s.mode !== 'reverse') resumeCruise();
     },
