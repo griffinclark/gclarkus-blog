@@ -46,6 +46,8 @@ import * as shaders from './shaders.js';
 
 const FRAME = 1 / 34; // draws at 30 frames a second, which suits the look and saves battery
 const MAX_PREY = 9;
+const PINES = 2600;
+const FEW_PINES = 1500; // enough for a short panel
 const PHONE = 640; // matches GriffinPanel.astro
 const FOV = 40;
 const WIDEST = 0.9; // tangent of half the widest view, before the edges start to stretch
@@ -196,8 +198,8 @@ export async function createHunt(
     };
     add(new PlaneGeometry(2, 2), material(shaders.sky, lens, flat), -1);
     add(new PlaneGeometry(122, 122, 61, 61).rotateX(-PI / 2), material(shaders.ground));
-    const small = container.clientHeight < 420;
-    add(pineGeometry(small ? 1500 : 2600), material(shaders.pines, {}, { side: DoubleSide }));
+    const pines = pineGeometry(PINES);
+    add(pines, material(shaders.pines, {}, { side: DoubleSide }));
 
     const griffin = await createGriffin(
       scene,
@@ -310,6 +312,7 @@ export async function createHunt(
       const width = container.clientWidth;
       const height = container.clientHeight;
       if (!width || !height) return;
+      pines.instanceCount = height < 420 ? FEW_PINES : PINES;
       const size = pixelSize(width, height);
       const columns = Math.ceil(width / size);
       const rows = Math.ceil(height / size);
@@ -411,8 +414,11 @@ export async function createHunt(
     draw();
     container.append(canvas);
     observers.push(
+      // The panel changes shape between pages, so frame the shot again before drawing.
       new ResizeObserver(() => {
         resize();
+        shot.ready = false;
+        film(0);
         draw();
       }),
       new IntersectionObserver((entries) => {

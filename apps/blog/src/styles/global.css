@@ -1210,9 +1210,26 @@ body.checklist-modal-open {
   }
 }
 
+/* Between pages the griffin's panel glides to its new shape, cropped instead of squashed. */
+::view-transition-group(griffin) {
+  overflow: clip;
+}
+
+::view-transition-old(griffin),
+::view-transition-new(griffin) {
+  height: 100%;
+  object-fit: cover;
+}
+
 @media (prefers-reduced-motion: reduce) {
   html {
     scroll-behavior: auto;
+  }
+
+  ::view-transition-group(*),
+  ::view-transition-old(*),
+  ::view-transition-new(*) {
+    animation: none !important;
   }
 
   .checklist-progress progress::-webkit-progress-value {

@@ -3,6 +3,7 @@
   data-analytics-consent
   aria-labelledby="analytics-consent-title"
   hidden
+  transition:persist="analytics-consent"
 >
   <div>
     <h2 id="analytics-consent-title">Help me see what resonates?</h2>
@@ -22,6 +23,7 @@
   .analytics-consent {
     position: fixed;
     z-index: 90;
+    view-transition-name: analytics-consent; /* stays above the griffin between pages */
     right: clamp(12px, 3vw, 32px);
     bottom: clamp(12px, 3vw, 32px);
     display: grid;

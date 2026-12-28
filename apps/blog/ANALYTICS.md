@@ -13,8 +13,8 @@ service runs in the browser.
 - **Average active time**: foreground-visible milliseconds divided by completed
   page summaries. Heartbeat time divided by views is used while summary
   coverage ramps up.
-- **Average elapsed time**: wall-clock milliseconds between analytics start and
-  `pagehide`, divided by page summaries. This can include background-tab time
+- **Average elapsed time**: wall-clock milliseconds between a page's start and
+  leaving it, divided by page summaries. This can include background-tab time
   and is displayed separately from active time.
 - **Engaged view**: a summarized view with at least 10 seconds of foreground
   time, at least 50% scroll depth, or one content interaction.
@@ -36,7 +36,8 @@ service runs in the browser.
 The system also records referring host and same-site path, UTM campaign fields,
 device class, search-to-result activity, copy actions without copied text,
 video impressions, subscription funnel steps, and average LCP, INP, CLS, and
-TTFB.
+TTFB. These loading measures cover only the first page of a visit, because later
+pages open without a full load.
 
 ## Collections
 

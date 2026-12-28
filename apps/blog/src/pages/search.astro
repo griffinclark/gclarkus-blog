@@ -29,7 +29,6 @@ const searchPosts = posts.map((post) => ({
             id="search-input"
             type="search"
             autocomplete="off"
-            autofocus
             data-search-input
           />
         </div>
@@ -38,6 +37,12 @@ const searchPosts = posts.map((post) => ({
         </p>
 
         <ol class="post-list" data-search-results></ol>
+        <script
+          is:inline
+          type="application/json"
+          data-search-data
+          set:html={JSON.stringify(searchPosts).replaceAll('<', '\\u003c')}
+        />
       </>
     ) : (
       <p class="empty-state">No posts yet.</p>
@@ -47,7 +52,8 @@ const searchPosts = posts.map((post) => ({
 
 {
   hasPosts && (
-    <script is:inline define:vars={{ searchPosts }}>
+    <script is:inline type="module" data-astro-rerun>
+      const searchPosts = JSON.parse(document.querySelector('[data-search-data]').textContent);
       const input = document.querySelector('[data-search-input]');
       const summary = document.querySelector('[data-search-summary]');
       const list = document.querySelector('[data-search-results]');
@@ -115,6 +121,7 @@ const searchPosts = posts.map((post) => ({
       };
 
       input.addEventListener('input', showResults);
+      input.focus(); // autofocus works only on the first page of a visit
     </script>
   )
 }

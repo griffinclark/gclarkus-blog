@@ -4,6 +4,7 @@ import GriffinPanel from '@components/GriffinPanel.astro';
 import SiteFooter from '@components/SiteFooter.astro';
 import SiteHeader from '@components/SiteHeader.astro';
 import { SITE } from '@lib/site';
+import { ClientRouter } from 'astro:transitions';
 import '../styles/global.css';
 import { stegaClean } from '@sanity/client/stega';
 
@@ -78,6 +79,8 @@ const rssUrl = new URL('/rss.xml', Astro.site ?? SITE.url);
     <meta name="twitter:image" content={socialImage} />
     <meta name="twitter:image:alt" content={socialImageAlt} />
     <title>{pageTitle}</title>
+    {/* Changes pages without a reload, which keeps the griffin flying. Previews reload. */}
+    {!preview && <ClientRouter />}
   </head>
   <body data-page-type={pageType} data-post-slug={postSlug} data-private-preview={preview ? 'true' : undefined}>
     <a class="skip-link" href="#main">Skip to content</a>
