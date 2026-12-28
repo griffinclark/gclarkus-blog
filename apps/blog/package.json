@@ -5,7 +5,7 @@
   "version": "1.0.0",
   "scripts": {
     "dev": "astro dev --port 4321",
-    "build": "astro build",
+    "build": "astro build && node compression.mjs",
     "preview": "astro preview",
     "check": "astro check",
     "test": "node --test server.test.mjs",
@@ -35,5 +35,8 @@
     "react-is": "19.3.1",
     "sharp": "^0.35.3",
     "styled-components": "6.6.0"
+  },
+  "devDependencies": {
+    "three": "^0.188.0"
   }
 }

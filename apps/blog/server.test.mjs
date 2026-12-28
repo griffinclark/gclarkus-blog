@@ -1,6 +1,11 @@
 import assert from 'node:assert/strict';
+import { mkdtemp, readFile, rm, writeFile } from 'node:fs/promises';
+import { tmpdir } from 'node:os';
+import { join } from 'node:path';
 import test from 'node:test';
+import { brotliDecompressSync, gunzipSync } from 'node:zlib';
 import { saveAnalyticsPayload, validateAnalyticsPayload } from './analytics.mjs';
+import { precompress, resolveEncoding } from './compression.mjs';
 import { validateSubscriber } from './server.mjs';
 import {
   normalizeChecklistDefinition,
@@ -11,6 +16,7 @@ import { renderLivePostBody } from './src/lib/live-content.ts';
 import { normalizeSavedPostHtml } from './src/lib/post-headings.ts';
 import { parseSeriesTitle } from './src/lib/series.ts';
 import { resolveVideo } from './src/lib/video.ts';
+import { isSlowNetwork } from './src/scripts/slow-network.ts';
 
 test('cleans pasted Markdown title markers and preserves headline punctuation', () => {
   assert.equal(normalizePostTitle('  ## C# & #hashtags? ###  '), 'C# & #hashtags?');
@@ -375,4 +381,47 @@ test('splits series titles and leaves other titles alone', () => {
   });
   assert.equal(parseSeriesTitle('The Starcraft-ification Of Boring Apps'), undefined);
   assert.equal(parseSeriesTitle('Part 2: No Series Name'), undefined);
+});
+
+test('serves the smallest copy of a script that the browser accepts', async (t) => {
+  const directory = await mkdtemp(join(tmpdir(), 'blog-assets-'));
+  t.after(() => rm(directory, { recursive: true }));
+  const script = join(directory, 'app.js');
+  const plain = join(directory, 'late.js');
+  const source = 'export const griffin = true;\n'.repeat(200);
+  await writeFile(script, source);
+  await writeFile(join(directory, 'photo.png'), 'not text');
+  assert.equal(await precompress(directory), 1);
+  await writeFile(plain, source); // has no compressed copies
+
+  assert.equal(String(brotliDecompressSync(await readFile(`${script}.br`))), source);
+  assert.equal(String(gunzipSync(await readFile(`${script}.gz`))), source);
+
+  const br = { encoding: 'br', file: `${script}.br` };
+  const gzip = { encoding: 'gzip', file: `${script}.gz` };
+  const identity = { file: script };
+  assert.deepEqual(await resolveEncoding(script, 'gzip, deflate, br, zstd'), br);
+  assert.deepEqual(await resolveEncoding(script, 'GZIP;q=0.8'), gzip);
+  assert.deepEqual(await resolveEncoding(script, 'br;q=0, gzip'), gzip);
+  assert.deepEqual(await resolveEncoding(script, 'identity'), identity);
+  assert.deepEqual(await resolveEncoding(script, undefined), identity);
+  assert.deepEqual(await resolveEncoding(plain, 'br, gzip'), { file: plain });
+});
+
+test('recognizes slow networks with and without the browser reporting them', () => {
+  const download = (transferSize, milliseconds) => ({
+    transferSize,
+    requestStart: 100,
+    responseEnd: 100 + milliseconds,
+  });
+
+  assert.equal(isSlowNetwork({ effectiveType: '4g', saveData: true }, []), true);
+  assert.equal(isSlowNetwork({ effectiveType: '3g' }, []), true);
+  assert.equal(isSlowNetwork({ effectiveType: '4g' }, [download(20_000, 2_000)]), false);
+
+  // Safari and Firefox: judged by the best download on the page.
+  assert.equal(isSlowNetwork(undefined, [download(20_000, 400)]), true);
+  assert.equal(isSlowNetwork(undefined, [download(20_000, 400), download(20_000, 80)]), false);
+  assert.equal(isSlowNetwork(undefined, [download(900, 400), download(0, 5)]), false);
+  assert.equal(isSlowNetwork(undefined, []), false);
 });
