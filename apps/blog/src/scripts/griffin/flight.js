@@ -44,7 +44,7 @@ function deck(...items) {
   };
 }
 
-export function createFlight({ griffin, prey, effects, view, onCatch }) {
+export function createFlight({ griffin, prey, effects, view }) {
   const nextPrey = deck(
     ...['sheep', 'deer', 'rabbit', 'boar', 'sheep', 'unicorn', 'jackalope'],
     ...['faerie', 'faerie', 'wyrmling', 'goose'],
@@ -96,7 +96,6 @@ export function createFlight({ griffin, prey, effects, view, onCatch }) {
     meal: 'beak',
     freeze: 0,
     shake: 0,
-    caught: 0,
   };
   const want = new Vector3();
   const forward = new Vector3();
@@ -148,8 +147,6 @@ export function createFlight({ griffin, prey, effects, view, onCatch }) {
   function swallow(animal) {
     crumbs(animal, 6, 1.5);
     prey.remove(animal);
-    s.caught += 1;
-    onCatch(s.caught);
   }
 
   function grab(animal) {

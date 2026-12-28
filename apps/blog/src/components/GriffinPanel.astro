@@ -2,8 +2,7 @@
 /*
  * The griffin at the top of every page, and beside the homepage: a still picture that
  * comes to life once the page has loaded. The still is all a visitor gets without
- * JavaScript, on a slow network, when their device asks for reduced motion, or after
- * they turn the animation off.
+ * JavaScript, on a slow network, or when their device asks for reduced motion.
  *
  * Everything inside .hunt__live is carried to the next page, so the hunt never restarts.
  * The section and the still around it are new on each page, because their shape changes.
@@ -43,18 +42,7 @@ const sources = home
   </picture>
   <div class="hunt__live" data-griffin data-state="still" transition:persist="griffin">
     <div class="hunt__stage" data-griffin-stage></div>
-    <p class="hunt__score" aria-hidden="true" data-griffin-score></p>
-    <div class="hunt__controls" data-griffin-controls hidden>
-      <p class="hunt__status" role="status" data-griffin-status></p>
-      <button type="button" data-griffin-pause hidden>
-        <svg viewBox="0 0 12 12" width="12" height="12" fill="currentColor" aria-hidden="true">
-          <path class="hunt__pause" d="M2 1h3v10H2zM7 1h3v10H7z"></path>
-          <path class="hunt__play" d="M2 1h2v1h2v1h2v1h2v1h1v2h-1v1H8v1H6v1H4v1H2z"></path>
-        </svg>
-        <span data-griffin-pause-label>Pause</span>
-      </button>
-      <button type="button" data-griffin-toggle>Turn on animation</button>
-    </div>
+    <p class="hunt__hint" aria-hidden="true" data-griffin-hint></p>
   </div>
 </section>
 
@@ -98,95 +86,36 @@ const sources = home
     -webkit-tap-highlight-color: transparent;
   }
 
-  .hunt__live:is([data-state='playing'], [data-state='paused']) :global(canvas) {
-    opacity: 1;
-  }
-
   .hunt__live[data-state='playing'] :global(canvas) {
+    opacity: 1;
     cursor: crosshair;
   }
 
-  /* At the top, because the analytics banner covers the bottom of the panel. */
-  .hunt__controls {
+  .hunt__hint {
     position: absolute;
-    top: 12px;
-    right: 12px;
-    display: flex;
-    max-width: calc(100% - 24px);
-    flex-wrap: wrap;
-    gap: 8px;
-    justify-content: flex-end;
-  }
-
-  .hunt [hidden] {
-    display: none;
-  }
-
-  .hunt :is(button, .hunt__status, .hunt__score) {
+    bottom: 12px;
+    left: 12px;
+    padding: 6px 12px;
     border-radius: 6px;
     background: rgb(14 16 15 / 0.82);
     color: var(--text);
     font-size: 0.9375rem;
     line-height: 1.3;
-  }
-
-  .hunt button {
-    display: inline-flex;
-    min-height: 44px;
-    gap: 8px;
-    align-items: center;
-    padding: 0 14px;
-    border: 0;
-    cursor: pointer;
-    font-weight: 600;
-    white-space: nowrap;
-  }
-
-  @media (hover: hover) {
-    .hunt button:hover {
-      background: var(--button);
-    }
-  }
-
-  .hunt button:focus-visible {
-    outline-offset: 2px;
-  }
-
-  .hunt :is(.hunt__status, .hunt__score) {
-    padding: 6px 12px;
-  }
-
-  .hunt__status {
-    align-self: center;
-  }
-
-  .hunt :is(.hunt__status, .hunt__score):empty,
-  .hunt__live:not([data-state='paused']) .hunt__play,
-  .hunt__live[data-state='paused'] .hunt__pause {
-    display: none;
-  }
-
-  .hunt__score {
-    position: absolute;
-    bottom: 12px;
-    left: 12px;
     pointer-events: none;
   }
 
-  /* On phones the buttons sit over the trees, and hunt.js frames the griffin above them. */
-  @media (max-width: 640px) {
-    .hunt__controls {
-      top: auto;
-      bottom: 12px;
-    }
+  .hunt__hint:empty {
+    display: none;
+  }
 
-    .hunt__score {
+  @media (max-width: 640px) {
+    .hunt__hint {
       top: 12px;
       bottom: auto;
     }
 
-    /* The header is too short to hold this as well. */
-    .hunt:not(.hunt--home) .hunt__score {
+    /* The header is too short to hold it. */
+    .hunt:not(.hunt--home) .hunt__hint {
       display: none;
     }
   }
