@@ -125,14 +125,10 @@ function pineGeometry(count) {
  *
  * @param {HTMLElement} container
  * @param {object} [options]
- * @param {(caught: number) => void} [options.onCatch]
  * @param {() => void} [options.onLost] The browser took the graphics context away.
  * @param {AbortSignal} [options.signal] Abandons the build.
  */
-export async function createHunt(
-  container,
-  { onCatch = () => {}, onLost = () => {}, signal } = {},
-) {
+export async function createHunt(container, { onLost = () => {}, signal } = {}) {
   const canvas = document.createElement('canvas');
   canvas.setAttribute('aria-hidden', 'true');
   const renderer = new WebGLRenderer({
@@ -222,7 +218,7 @@ export async function createHunt(
       effects,
     );
     const view = { forward: new Vector3(0, 0, -1), spread: 1 };
-    const flight = createFlight({ griffin, prey, effects, view, onCatch });
+    const flight = createFlight({ griffin, prey, effects, view });
     const s = flight.state;
 
     /* Camera: faces the moon, sways a little, and widens to hold hunter and prey. */
@@ -344,7 +340,7 @@ export async function createHunt(
       canvas.style.width = `${columns * size}px`;
       canvas.style.height = `${rows * size}px`;
       camera.aspect = columns / rows;
-      shot.lift = width <= PHONE ? 18 / height : 0; // clears the buttons at the bottom
+      shot.lift = width <= PHONE ? 18 / height : 0; // sits higher on phones, as in the stills
       const tan = Math.tan(radians(FOV / 2));
       shot.zoom = min(1, WIDEST / (tan * camera.aspect));
       camera.fov = 2 * Math.atan(tan * shot.zoom) * (180 / PI);
@@ -454,10 +450,6 @@ export async function createHunt(
     return {
       play() {
         playing = true;
-        sync();
-      },
-      pause() {
-        playing = false;
         sync();
       },
       destroy,
