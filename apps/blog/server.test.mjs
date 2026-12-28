@@ -417,13 +417,16 @@ test('recognizes slow networks with and without the browser reporting them', () 
   });
 
   assert.equal(isSlowNetwork({ effectiveType: '4g', saveData: true }, []), true);
-  assert.equal(isSlowNetwork({ effectiveType: '3g' }, []), true);
+  assert.equal(isSlowNetwork({ effectiveType: '2g' }, []), true);
+  assert.equal(isSlowNetwork({ effectiveType: 'slow-2g' }, []), true);
+  assert.equal(isSlowNetwork({ effectiveType: '3g' }, []), false); // Chrome often guesses this on a fast one
   assert.equal(isSlowNetwork({ effectiveType: '4g' }, [download(20_000, 2_000)]), false);
 
   // Safari and Firefox: judged by the best download on the page.
-  assert.equal(isSlowNetwork(undefined, [download(20_000, 400)]), true);
-  assert.equal(isSlowNetwork(undefined, [download(20_000, 400), download(20_000, 80)]), false);
-  assert.equal(isSlowNetwork(undefined, [download(900, 400), download(0, 5)]), false);
+  assert.equal(isSlowNetwork(undefined, [download(20_000, 3_000)]), true);
+  assert.equal(isSlowNetwork(undefined, [download(20_000, 400)]), false);
+  assert.equal(isSlowNetwork(undefined, [download(20_000, 3_000), download(20_000, 80)]), false);
+  assert.equal(isSlowNetwork(undefined, [download(900, 3_000), download(0, 5)]), false);
   assert.equal(isSlowNetwork(undefined, []), false);
 });
 
