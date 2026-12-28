@@ -44,6 +44,7 @@ import { hex, LAND, mesh, MOON as MOON_RAMP, RAMPS } from './model.js';
 import { createPrey } from './prey.js';
 import { createGriffin } from './rig.js';
 import * as shaders from './shaders.js';
+import { createWheelZoom } from './wheel.js';
 
 const FRAME = 1 / 34; // draws at 30 frames a second, which suits the look and saves battery
 const MAX_PREY = 9;
@@ -125,14 +126,10 @@ function pineGeometry(count) {
  *
  * @param {HTMLElement} container
  * @param {object} [options]
- * @param {(caught: number) => void} [options.onCatch]
  * @param {() => void} [options.onLost] The browser took the graphics context away.
  * @param {AbortSignal} [options.signal] Abandons the build.
  */
-export async function createHunt(
-  container,
-  { onCatch = () => {}, onLost = () => {}, signal } = {},
-) {
+export async function createHunt(container, { onLost = () => {}, signal } = {}) {
   const canvas = document.createElement('canvas');
   canvas.setAttribute('aria-hidden', 'true');
   const renderer = new WebGLRenderer({
@@ -222,7 +219,7 @@ export async function createHunt(
       effects,
     );
     const view = { forward: new Vector3(0, 0, -1), spread: 1 };
-    const flight = createFlight({ griffin, prey, effects, view, onCatch });
+    const flight = createFlight({ griffin, prey, effects, view });
     const s = flight.state;
 
     /* Camera: faces the moon, sways a little, and widens to hold hunter and prey. */
@@ -233,6 +230,8 @@ export async function createHunt(
     const above = new Vector3();
     // zoom: below 1 in a wide header, which narrows the lens and moves the camera back.
     const shot = { yaw: 0, pitch: 0.1, wide: 1, distance: 10, lift: 0, zoom: 1, ready: false };
+    const wheel = createWheelZoom();
+    let pulled = 1; // follows wheel.distance: below 1 is closer than usual
     const dip = () => 0.075 * (1 - shot.zoom); // keeps the treetops in a narrow view
     /** Who shares the picture with the griffin. */
     const watched = () => s.foe ?? (s.target?.held ? null : s.target);
@@ -260,7 +259,8 @@ export async function createHunt(
       const widen = below ? clamp((gap - 1.8) * 0.18, 0, 0.75) : clamp((gap - 2.5) * 0.1, 0, 0.6);
       const room = tumbling ? 1.4 : near + widen;
       shot.wide = damp(shot.wide, room, room > shot.wide ? 4 : 1.8, dt);
-      shot.distance = fit * shot.wide;
+      pulled = damp(pulled, wheel.distance, 10, dt);
+      shot.distance = fit * shot.wide * pulled;
       shot.yaw = damp(shot.yaw, 0.13 * sin(s.time * 0.21) - 0.02 * s.side, 1.2, dt);
       const tilt = s.mode === 'chase' || s.mode === 'strike' ? 0.16 - 0.1 * clamp(s.pitch) : 0.06;
       // Looks down into a meadow, over the trees around it.
@@ -280,14 +280,20 @@ export async function createHunt(
       const jolt = s.shake * s.shake * 0.22;
       camera.position
         .set(sin(shot.yaw) * cos(shot.pitch), sin(shot.pitch), cos(shot.yaw) * cos(shot.pitch))
-        .multiplyScalar(shot.distance)
+        .multiplyScalar(shot.distance / pulled)
         .add(focus);
-      const floor = hill(camera.position.x, camera.position.z) + mix(4.6, 7, low);
-      camera.position.y = max(camera.position.y, floor);
+      clearTrees(low);
+      // The wheel moves the camera along its line of sight, so the view of the griffin holds.
+      camera.position.sub(focus).multiplyScalar(pulled).add(focus);
+      if (pulled > 1) clearTrees(low);
       camera.lookAt(focus.x + random(-jolt, jolt), focus.y + random(-jolt, jolt), focus.z);
       camera.updateMatrixWorld();
       camera.getWorldDirection(view.forward);
-      view.spread = mix(1, 1.45, smooth(0.8, 1.6, camera.aspect));
+      view.spread = mix(1, 1.45, smooth(0.8, 1.6, camera.aspect)) * max(1, pulled);
+    }
+    function clearTrees(low) {
+      const floor = hill(camera.position.x, camera.position.z) + mix(4.6, 7, low);
+      camera.position.y = max(camera.position.y, floor);
     }
 
     const pointer = { x: 0, y: 0, left: 0 };
@@ -344,7 +350,7 @@ export async function createHunt(
       canvas.style.width = `${columns * size}px`;
       canvas.style.height = `${rows * size}px`;
       camera.aspect = columns / rows;
-      shot.lift = width <= PHONE ? 18 / height : 0; // clears the buttons at the bottom
+      shot.lift = width <= PHONE ? 18 / height : 0; // sits higher on phones, as in the stills
       const tan = Math.tan(radians(FOV / 2));
       shot.zoom = min(1, WIDEST / (tan * camera.aspect));
       camera.fov = 2 * Math.atan(tan * shot.zoom) * (180 / PI);
@@ -418,6 +424,13 @@ export async function createHunt(
       events,
     );
     canvas.addEventListener(
+      'wheel',
+      (event) => {
+        if (wheel.turn(event)) event.preventDefault();
+      },
+      { ...events, passive: false },
+    );
+    canvas.addEventListener(
       'webglcontextlost',
       () => {
         if (!listening.signal.aborted) onLost();
@@ -454,10 +467,6 @@ export async function createHunt(
     return {
       play() {
         playing = true;
-        sync();
-      },
-      pause() {
-        playing = false;
         sync();
       },
       destroy,

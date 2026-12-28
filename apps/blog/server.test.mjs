@@ -16,7 +16,7 @@ import { renderLivePostBody } from './src/lib/live-content.ts';
 import { normalizeSavedPostHtml } from './src/lib/post-headings.ts';
 import { parseSeriesTitle } from './src/lib/series.ts';
 import { resolveVideo } from './src/lib/video.ts';
-import { readSetting, settingCookie } from './src/scripts/griffin-setting.ts';
+import { createWheelZoom } from './src/scripts/griffin/wheel.js';
 import { isSlowNetwork } from './src/scripts/slow-network.ts';
 
 test('cleans pasted Markdown title markers and preserves headline punctuation', () => {
@@ -427,18 +427,36 @@ test('recognizes slow networks with and without the browser reporting them', () 
   assert.equal(isSlowNetwork(undefined, []), false);
 });
 
-test('keeps the griffin animation choice in a cookie', () => {
-  assert.equal(
-    settingCookie('paused', true),
-    'gc-griffin-animation=paused; Path=/; Max-Age=31536000; SameSite=Lax; Secure',
-  );
-  assert.doesNotMatch(settingCookie('off', false), /Secure/); // http://localhost
+test('the scroll wheel moves the griffin camera, and lets the page scroll at the limits', () => {
+  const wheel = createWheelZoom();
+  let now = 0;
+  const turn = (event, pause = 1_000) => {
+    now += pause;
+    return wheel.turn({ deltaX: 0, deltaY: 0, deltaMode: 0, cancelable: true, timeStamp: now, ...event });
+  };
 
-  assert.equal(readSetting('theme=dark; gc-griffin-animation=off; other=1'), 'off');
-  assert.equal(readSetting('gc-griffin-animation=paused'), 'paused');
-  assert.equal(readSetting(''), null);
-  assert.equal(readSetting('gc-griffin-animation=sideways'), null);
-  assert.equal(readSetting('not-gc-griffin-animation=off'), null);
+  assert.equal(turn({ deltaY: -100 }), true);
+  const closer = wheel.distance;
+  assert.ok(closer < 1); // scrolling up goes in
+  assert.equal(turn({ deltaY: 100 }), true);
+  assert.ok(Math.abs(wheel.distance - 1) < 1e-9);
+  turn({ deltaY: -3, deltaMode: 1 }); // Firefox can count in lines
+  assert.ok(Math.abs(wheel.distance - closer) < 0.05);
+
+  // One long scroll stops at the limit. The page only moves on the next one.
+  for (let i = 0; i < 50; i++) assert.equal(turn({ deltaY: 100 }, 16), true);
+  const farthest = wheel.distance;
+  assert.ok(farthest > 1);
+  assert.equal(turn({ deltaY: 100 }), false);
+  assert.equal(wheel.distance, farthest);
+  assert.equal(turn({ deltaY: -100 }), true);
+
+  // Swiping sideways, zooming the whole page and a scroll the page already owns are left alone.
+  const before = wheel.distance;
+  assert.equal(turn({ deltaX: 80, deltaY: 10 }), false);
+  assert.equal(turn({ deltaY: -100, ctrlKey: true }), false);
+  assert.equal(turn({ deltaY: -100, cancelable: false }), false);
+  assert.equal(wheel.distance, before);
 });
 
 test('the griffin hunts ground animals until knights drive it off', async () => {
@@ -458,7 +476,7 @@ test('the griffin hunts ground animals until knights drive it off', async () => 
   const effects = createEffects(scene);
   const prey = await createPrey(scene, undefined, build, effects);
   const view = { forward: new Vector3(0, 0, -1), spread: 1 };
-  const { state, step } = createFlight({ griffin, prey, effects, view, onCatch() {} });
+  const { state, step } = createFlight({ griffin, prey, effects, view });
 
   const eaten = [];
   const defended = [];
@@ -482,4 +500,50 @@ test('the griffin hunts ground animals until knights drive it off', async () => 
   assert.ok(onTheGround.every(({ band }) => band.knights.length === 0));
   assert.ok(defended.every(({ band, held }) => band.knights.length > 0 && !held));
   assert.ok(onTheGround.length + defended.length > eaten.length - onTheGround.length);
+});
+
+test('the griffin keeps its legs and claws loose until it grips something', async () => {
+  const [{ Scene, Vector3 }, { mesh }, { createFlight }, { createGriffin }] = await Promise.all([
+    import('three'),
+    import('./src/scripts/griffin/model.js'),
+    import('./src/scripts/griffin/flight.js'),
+    import('./src/scripts/griffin/rig.js'),
+  ]);
+  const griffin = await createGriffin(new Scene(), undefined, async parts => mesh(parts));
+  const { state } = createFlight({ griffin });
+  const { legs } = griffin;
+  const joints = legs.flatMap(({ arm, shin, foot, thigh, shank, paw, toes }) => [
+    arm, shin, foot, thigh, shank, paw, ...toes.map(({ claw }) => claw),
+  ]);
+  /** How far each joint turns, and how far apart the two front legs get, in four seconds. */
+  const watch = () => {
+    const angles = joints.map(() => []);
+    let apart = 0;
+    for (let i = 0; i < 6 * 60; i++) {
+      state.time += 1 / 60;
+      state.phase += (2 * Math.PI) / 60;
+      griffin.pose(state, null, 1 / 60);
+      if (i < 2 * 60) continue; // lets the last pose settle
+      joints.forEach((joint, j) => angles[j].push(joint.rotation.x));
+      apart = Math.max(apart, Math.abs(legs[0].arm.rotation.x - legs[1].arm.rotation.x));
+    }
+    return { apart, turns: angles.map(a => Math.max(...a) - Math.min(...a)) };
+  };
+
+  const level = watch();
+  assert.ok(Math.min(...level.turns) > 0.15, `a joint is stiff: ${level.turns}`);
+  assert.ok(level.apart > 0.1, 'the front legs move in lockstep');
+
+  state.hold = state.reach = 1;
+  watch();
+  for (const { arm, toes } of legs) {
+    assert.ok(toes.every(({ claw }) => claw.rotation.x > 0.9), 'the talons are not closed');
+    assert.ok(Number.isFinite(arm.rotation.x));
+  }
+  const carried = [new Vector3(), new Vector3()];
+  carried.forEach(out => {
+    watch();
+    legs[0].arm.parent.worldToLocal(legs[0].foot.getWorldPosition(out));
+  });
+  assert.ok(carried[0].distanceTo(carried[1]) < 0.05, 'the catch slips');
 });

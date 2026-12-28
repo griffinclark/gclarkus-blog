@@ -9,7 +9,7 @@ import {
   Quaternion,
   Vector3,
 } from 'three';
-import { atan2, clamp, cos, damp, hypot, max, mix, PI, radians, sin } from './math.js';
+import { abs, atan2, clamp, cos, damp, hypot, max, mix, PI, radians, sin } from './math.js';
 import * as model from './model.js';
 
 const { M } = model;
@@ -77,9 +77,31 @@ const SHOULDER = [0.25, -0.16, 0.22];
 const UPPER_ARM = 0.46;
 const FOREARM = 0.54;
 const PALM = [0, -0.17, 0.03]; // inside the closed talons
+// Three toes ahead and one behind. yaw: where each points. size: next to the middle toe.
+const TOES = [
+  { yaw: -0.6, size: 0.92 },
+  { yaw: 0, size: 1 },
+  { yaw: 0.6, size: 0.92 },
+  { yaw: PI, size: 1, behind: true },
+];
+const TOE_LENGTH = 0.33;
+const BACK_TOE_LENGTH = 0.2;
+const CURL = radians(60); // how far the end of a toe bends to close
 const GRIP = 1.29; // how much bigger the talons get when they reach
 const MOUTH = [0, -0.2, 0.58];
 const TAIL = { links: 12, length: 0.118 };
+
+/** An angle that trails its goal and swings a little past it, as a limb with some weight does. */
+function createSpring(pull, drag) {
+  let angle = null;
+  let speed = 0;
+  return (goal, dt) => {
+    angle ??= goal;
+    speed += ((goal - angle) * pull - speed * drag) * dt;
+    angle += speed * dt;
+    return angle;
+  };
+}
 
 export async function createGriffin(scene, skin, build) {
   const root = new Group();
@@ -116,9 +138,13 @@ export async function createGriffin(scene, skin, build) {
   const limb = {
     arm: await build(model.armPart()),
     shin: await build(model.shinPart()),
-    open: await build(model.footParts(false)),
-    closed: await build(model.footParts(true)),
+    palm: await build(model.palmPart()),
+    toe: await build(model.toePart(TOE_LENGTH)),
+    claw: await build(model.clawPart(TOE_LENGTH)),
+    backToe: await build(model.toePart(BACK_TOE_LENGTH)),
+    backClaw: await build(model.clawPart(BACK_TOE_LENGTH)),
     thigh: await build(model.thighPart()),
+    shank: await build(model.shankPart()),
     paw: await build(model.pawPart()),
   };
   const legs = [1, -1].map((side) => {
@@ -129,14 +155,36 @@ export async function createGriffin(scene, skin, build) {
     const shin = joint(arm, 0, -UPPER_ARM, 0);
     const foot = joint(shin, 0, -FOREARM, 0);
     const thigh = joint(half, 0.2, -0.1, -0.74);
-    const paw = joint(thigh, 0, -0.46, 0.08);
+    const shank = joint(thigh, 0, -0.46, 0.08);
+    shank.scale.setScalar(1.15);
+    const paw = joint(shank, 0, -0.42, -0.1);
     part(arm, limb.arm);
     part(shin, limb.shin);
-    const open = part(foot, limb.open);
-    const closed = part(foot, limb.closed);
+    part(foot, limb.palm);
+    const toes = TOES.map(({ yaw, size, behind }) => {
+      const toe = joint(foot, 0, -0.03, 0);
+      toe.rotation.set(0, yaw, 0, 'YXZ');
+      toe.scale.setScalar(size);
+      const length = behind ? BACK_TOE_LENGTH : TOE_LENGTH;
+      const claw = joint(toe, 0, 0, length * model.KNUCKLE);
+      part(toe, behind ? limb.backToe : limb.toe);
+      part(claw, behind ? limb.backClaw : limb.claw);
+      return { toe, claw, yaw };
+    });
     part(thigh, limb.thigh).scale.set(1.1, 1.05, 1.15);
-    part(paw, limb.paw).scale.setScalar(1.15);
-    return { arm, shin, foot, open, closed, thigh, paw };
+    part(shank, limb.shank);
+    part(paw, limb.paw);
+    // Looser toward the end of each leg, so a swing travels down it.
+    const springs = {
+      arm: createSpring(190, 15),
+      shin: createSpring(150, 11),
+      foot: createSpring(120, 9),
+      thigh: createSpring(130, 12),
+      shank: createSpring(100, 9),
+      paw: createSpring(90, 7),
+      aside: createSpring(90, 8),
+    };
+    return { side, arm, shin, foot, toes, thigh, shank, paw, springs };
   });
 
   const featherGeometry = model.bladeGeometry();
@@ -279,6 +327,70 @@ export async function createGriffin(scene, skin, build) {
   }
   const across = new Quaternion().setFromAxisAngle(Y, PI / 2);
 
+  /* Legs */
+  const lastVelocity = new Vector3();
+  const push = new Vector3();
+  const upright = new Quaternion();
+  /** How hard the griffin is speeding up or turning, seen from its body. */
+  function feelPush(s, dt) {
+    push.copy(s.velocity).sub(lastVelocity).divideScalar(max(dt, 1e-4));
+    lastVelocity.copy(s.velocity);
+    push.applyQuaternion(upright.copy(root.quaternion).invert()).clampLength(0, 30);
+  }
+
+  function poseLeg(leg, i, s, carry, dt) {
+    const { springs, side } = leg;
+    const r = s.reach;
+    const h = s.hold;
+    const t = s.tread;
+    // Three things move a leg: the wing beat, a slow stretch, and paddling at the air.
+    // Each travels from shoulder to claw, and the left leg is out of step with the right.
+    const swing = (size, lag) =>
+      size * (s.amp * 1.1 * sin(s.phase - lag - i * 0.8) + 0.8 * sin(s.time * 1.5 - lag + i * 2.2));
+    const paddle = (size, lag) => size * sin(s.time * 10.5 - lag + i * PI);
+    const back = push.z * 0.012; // left behind when it speeds up
+    const drop = max(-0.1, push.y * 0.012); // pressed down as it pulls up
+    const free = {
+      arm: mix(0.74 + swing(0.2, 0.9), 0.1 + paddle(0.55, 0), t) + back,
+      shin: mix(-1.96 + swing(0.26, 1.7), -1.25 + paddle(0.5, 1.1), t) + drop,
+      foot: mix(1.15 + swing(0.34, 2.5), 0.45 + paddle(0.5, 2.1), t),
+    };
+    const offset = i ? 0.06 : 0;
+    const reaching = {
+      arm: -1.05 - offset + paddle(0.42 * t, 0),
+      shin: -0.28 + paddle(0.4 * t, 1.1) - 0.3 * t,
+      foot: -0.62 + paddle(0.4 * t, 2.1),
+    };
+    for (const name of ['arm', 'shin', 'foot']) {
+      const angle = springs[name](mix(free[name], reaching[name], r), dt);
+      leg[name].rotation.x = mix(angle, carry[name], h);
+    }
+    const aside = springs.aside(side * -push.x * 0.014 + 0.12 * t + 0.1 * abs(s.roll), dt);
+    leg.arm.rotation.z = mix(mix(0.04, 0.16, r) + aside, -0.17, h);
+    leg.foot.scale.setScalar(mix(1.03, GRIP, max(r, h)));
+
+    // The hind legs trail, hang when it rears up, and kick forward with the talons.
+    const kick = paddle(0.5 * t, PI);
+    const thigh = mix(1 + swing(0.17, 1.6) + 0.15 * s.tuck, 0.05 - 0.45 * r * (1 - t), s.flare);
+    leg.thigh.rotation.set(springs.thigh(thigh + back + kick, dt), 0, 0.05 + aside * 0.7);
+    const shank = mix(0.46 + swing(0.24, 2.4), 0.35, s.flare) + paddle(0.4 * t, PI + 1.1) + drop;
+    leg.shank.rotation.x = springs.shank(shank, dt);
+    const paw = mix(0.35 + swing(0.36, 3.2) + 0.45 * s.tuck, 0.1, s.flare);
+    leg.paw.rotation.x = springs.paw(paw + paddle(0.45 * t, PI + 2.1), dt);
+
+    leg.toes.forEach(({ toe, claw, yaw }, j) => {
+      // curl: 0 open, 1 closed, below 0 stretched wide.
+      const ripple = sin(s.time * 2.3 - j * 0.8 + i * 1.9);
+      const loose = 0.34 + 0.2 * ripple + 0.24 * s.amp * sin(s.phase - 3 - j * 0.3 - i * 0.8);
+      const wide = -0.4 + 0.12 * ripple + paddle(0.35 * t, 2.6);
+      const grip = 1 + 0.08 * s.raise * sin(s.time * 9 - j);
+      const curl = mix(mix(mix(loose, 1, max(s.clench, 0.75 * s.tuck)), wide, r), grip, h);
+      toe.rotation.x = curl * (curl < 0 ? 0.6 : 0.12);
+      toe.rotation.y = yaw * (yaw === PI ? 1 : 1 + 0.3 * r * (1 - h));
+      claw.rotation.x = curl * CURL;
+    });
+  }
+
   const look = { x: 0, y: 0 };
   const seen = new Vector3();
   let reached = 0;
@@ -287,6 +399,7 @@ export async function createGriffin(scene, skin, build) {
 
   return {
     root,
+    legs, // for tests
     /** Where the talons or the beak are, for catching prey. */
     talons(out) {
       palms(seen);
@@ -347,24 +460,8 @@ export async function createGriffin(scene, skin, build) {
         mix(0, -2.7, s.raise),
       );
 
-      legs.forEach((leg, i) => {
-        const offset = i ? 0.06 : 0;
-        const sway = 0.06 * sin(s.time * 2.1 + i);
-        const r = s.reach;
-        const h = s.hold;
-        leg.arm.rotation.set(
-          mix(mix(0.8 + sway, -1.05 - offset, r), carry.arm, h),
-          0,
-          mix(mix(0.04, 0.16, r), -0.17, h),
-        );
-        leg.shin.rotation.x = mix(mix(-2.25 - offset, -0.28, r), carry.shin, h);
-        leg.foot.rotation.x = mix(mix(1.25, -0.62, r), carry.foot, h);
-        leg.foot.scale.setScalar(mix(1.03, GRIP, max(r, h)));
-        leg.closed.visible = h > 0.3;
-        leg.open.visible = !leg.closed.visible;
-        leg.thigh.rotation.set(mix(1.02 + sway, -0.15, s.flare), 0, 0.05);
-        leg.paw.rotation.x = mix(0.42 - offset, 0.25, s.flare);
-      });
+      feelPush(s, dt);
+      legs.forEach((leg, i) => poseLeg(leg, i, s, carry, dt));
 
       root.updateMatrixWorld(true);
       let lookY = clamp(s.yawRate * 0.5, -0.5, 0.5) + s.scan;
