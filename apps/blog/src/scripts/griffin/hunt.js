@@ -24,6 +24,7 @@ import {
 } from 'three';
 import { createEffects } from './effects.js';
 import { createFlight } from './flight.js';
+import { FOREST, hill, meadow } from './land.js';
 import {
   clamp,
   cos,
@@ -101,11 +102,14 @@ function pineGeometry(count) {
   });
   const trees = new Float32Array(count * 4);
   for (let i = 0; i < count; i++) {
-    const size = random(0.75, 1.55) * (i % 9 ? 1 : 1.35);
-    trees.set(
-      [random(0, shaders.FOREST), random(0, shaders.FOREST), size, random(0, 2 * PI)],
-      i * 4,
-    );
+    const bush = i % 14 === 5; // the only thing that grows in the meadows
+    const size = bush ? random(0.12, 0.24) : random(0.75, 1.55) * (i % 9 ? 1 : 1.35);
+    let x, z;
+    do {
+      x = random(0, FOREST);
+      z = random(0, FOREST);
+    } while (bush ? meadow(x, z) < 0.5 : meadow(x, z) > 0);
+    trees.set([x, z, size, random(0, 2 * PI)], i * 4);
   }
   const geometry = new InstancedBufferGeometry();
   geometry.setAttribute('position', new Float32BufferAttribute(positions, 3));
@@ -206,8 +210,17 @@ export async function createHunt(
       material(shaders.creature, { uId: { value: 1 } }),
       build,
     );
-    const prey = await createPrey(scene, material(shaders.creature, { uId: { value: 2 } }), build);
-    const effects = createEffects(scene, material(shaders.creature, { uId: { value: 0 } }));
+    const effects = createEffects(
+      scene,
+      material(shaders.creature, { uId: { value: 0 } }),
+      material(shaders.shadow),
+    );
+    const prey = await createPrey(
+      scene,
+      material(shaders.creature, { uId: { value: 2 } }),
+      build,
+      effects,
+    );
     const view = { forward: new Vector3(0, 0, -1), spread: 1 };
     const flight = createFlight({ griffin, prey, effects, view, onCatch });
     const s = flight.state;
@@ -221,13 +234,18 @@ export async function createHunt(
     // zoom: below 1 in a wide header, which narrows the lens and moves the camera back.
     const shot = { yaw: 0, pitch: 0.1, wide: 1, distance: 10, lift: 0, zoom: 1, ready: false };
     const dip = () => 0.075 * (1 - shot.zoom); // keeps the treetops in a narrow view
+    /** Who shares the picture with the griffin. */
+    const watched = () => s.foe ?? (s.target?.held ? null : s.target);
     function film(dt) {
       const tan = Math.tan(radians(camera.fov / 2));
       const fit = max(4.6 / (2 * tan * camera.aspect), 3.9 / (2 * tan));
       let gap = 0;
       lead.set(0, 0, 0);
-      if (s.target && !s.target.held) {
-        lead.copy(s.target.position).sub(s.pos);
+      const subject = watched();
+      const { tumbling } = flight;
+      const below = subject && !tumbling && (subject === s.foe || Boolean(subject.kind.legs));
+      if (subject) {
+        lead.copy(subject.position).sub(s.pos);
         right.setFromMatrixColumn(camera.matrixWorld, 0);
         above.setFromMatrixColumn(camera.matrixWorld, 1);
         let x = right.dot(lead);
@@ -235,17 +253,19 @@ export async function createHunt(
         gap = hypot(x / max(1, camera.aspect / 1.5), y); // a wide header has room to spare sideways
         const half = tan * shot.distance;
         x = clamp(x * 0.5, -0.52 * half * camera.aspect, 0.52 * half * camera.aspect);
-        y = clamp(y * 0.5, -0.5 * half, 0.5 * half);
+        y = clamp(y * 0.5, (below ? -0.62 : tumbling ? -0.25 : -0.5) * half, 0.5 * half);
         lead.copy(right).multiplyScalar(x).addScaledVector(above, y);
       }
-      const { tumbling } = flight;
       const near = s.mode === 'eat' ? 0.9 : 1; // leans in for the meal
-      const room = tumbling ? 1.4 : near + clamp((gap - 2.5) * 0.1, 0, 0.6);
+      const widen = below ? clamp((gap - 1.8) * 0.18, 0, 0.75) : clamp((gap - 2.5) * 0.1, 0, 0.6);
+      const room = tumbling ? 1.4 : near + widen;
       shot.wide = damp(shot.wide, room, room > shot.wide ? 4 : 1.8, dt);
       shot.distance = fit * shot.wide;
       shot.yaw = damp(shot.yaw, 0.13 * sin(s.time * 0.21) - 0.02 * s.side, 1.2, dt);
       const tilt = s.mode === 'chase' || s.mode === 'strike' ? 0.16 - 0.1 * clamp(s.pitch) : 0.06;
-      shot.pitch = damp(shot.pitch, tilt * shot.zoom + dip(), 1.6, dt);
+      // Looks down into a meadow, over the trees around it.
+      const low = smooth(9, 3, s.pos.y - hill(s.pos.x, s.pos.z));
+      shot.pitch = damp(shot.pitch, mix(tilt * shot.zoom + dip(), 0.36, low), 2.2, dt);
       aim.copy(s.pos).add(lead);
       aim.y += 0.25 - shot.lift * 2 * tan * shot.distance;
       if (shot.ready) {
@@ -254,7 +274,7 @@ export async function createHunt(
         focus.x += s.velocity.x * dt;
         focus.y += s.velocity.y * dt * keep;
         focus.z += s.velocity.z * dt;
-        focus.lerp(aim, 1 - exp(-dt * (tumbling ? 2 : 3.4)));
+        focus.lerp(aim, 1 - exp(-dt * (tumbling ? 2 : below ? 5 : 3.4)));
       } else focus.copy(aim);
       shot.ready = true;
       const jolt = s.shake * s.shake * 0.22;
@@ -262,7 +282,7 @@ export async function createHunt(
         .set(sin(shot.yaw) * cos(shot.pitch), sin(shot.pitch), cos(shot.yaw) * cos(shot.pitch))
         .multiplyScalar(shot.distance)
         .add(focus);
-      const floor = shaders.hill(camera.position.x, camera.position.z) + 4.6;
+      const floor = hill(camera.position.x, camera.position.z) + mix(4.6, 7, low);
       camera.position.y = max(camera.position.y, floor);
       camera.lookAt(focus.x + random(-jolt, jolt), focus.y + random(-jolt, jolt), focus.z);
       camera.updateMatrixWorld();
@@ -284,15 +304,18 @@ export async function createHunt(
     function step(seconds) {
       const dt = flight.step(seconds);
       let look = null;
-      if (s.target && !s.target.held) look = s.target.position;
+      if (watched()) look = watched().position;
       else if (pointer.left > 0) look = underPointer(shot.distance * 0.55);
       pointer.left -= dt;
       griffin.pose(s, look, dt);
-      prey.update(s.time, dt, griffin);
-      for (const bug of [...prey.list]) {
-        if (bug.held || bug.position.distanceTo(s.pos) < 45) continue;
-        prey.remove(bug);
-        flight.lost(bug);
+      effects.clearShade();
+      const height = s.pos.y - hill(s.pos.x, s.pos.z);
+      if (meadow(s.pos.x, s.pos.z) > 0.2) effects.shade(s.pos.x, s.pos.z, smooth(9, 2, height));
+      prey.update(dt, s, griffin);
+      for (const animal of [...prey.list]) {
+        if (animal.held || animal.position.distanceTo(s.pos) < 62) continue;
+        prey.remove(animal);
+        flight.lost(animal);
       }
       effects.update(dt, s, flight.forward);
       film(dt);
@@ -388,7 +411,7 @@ export async function createHunt(
     canvas.addEventListener(
       'click',
       (event) => {
-        if (!playing || prey.list.length >= MAX_PREY) return;
+        if (!playing || prey.list.filter(({ band }) => !band.safe).length >= MAX_PREY) return;
         track(event);
         flight.release(underPointer(shot.distance * 1.02));
       },
