@@ -70,6 +70,8 @@ export function createFlight({ griffin, prey, effects, view }) {
     tuck: 0,
     flare: 0,
     reach: 0,
+    tread: 0, // paddles the air with all four legs
+    clench: 0, // talons balled up around nothing
     jaw: 0,
     scan: 0,
     hold: 0, // talons closed around something
@@ -209,6 +211,7 @@ export function createFlight({ griffin, prey, effects, view }) {
       if (behind) heading(want, s.yaw, 0);
       else want.set(aim.x, clamp(aim.y, -0.5, 0.8), aim.z);
       goal.amp = 0.12;
+      goal.clench = 0.5 - 0.5 * cos(s.t * 12); // flexes its talons
       if (s.t < s.wait) return;
       s.chased = 0;
       enter('chase');
@@ -316,6 +319,7 @@ export function createFlight({ griffin, prey, effects, view }) {
       goal.speed = rearing ? -3.5 : 9;
       goal.flare = rearing ? 1 : 0;
       goal.reach = rearing ? 0.8 : 0;
+      goal.tread = s.t < 1.3 ? 1 : 0; // swipes at the knight, then scrambles away
       goal.amp = 0.95;
       goal.rate = 2.5;
       goal.turn = 4.2;
@@ -372,6 +376,7 @@ export function createFlight({ griffin, prey, effects, view }) {
       goal.amp = 0.95;
       goal.rate = 1.9;
       goal.reach = 0.25;
+      goal.tread = 0.7;
       goal.scan = 0.95 * sin(s.t * 3.1);
       if (s.t > 2.4 || prey.list.length) enter('cruise');
     },
@@ -414,6 +419,8 @@ export function createFlight({ griffin, prey, effects, view }) {
         tuck: 0,
         flare: 0,
         reach: 0,
+        tread: 0,
+        clench: 0,
         jaw: 0,
         scan: 0,
         hold: 0,
@@ -457,6 +464,8 @@ export function createFlight({ griffin, prey, effects, view }) {
       s.tuck = damp(s.tuck, goal.tuck, 6, dt);
       s.flare = damp(s.flare, goal.flare, goal.flare ? 13 : 4, dt);
       s.reach = damp(s.reach, goal.reach, goal.reach > 0.9 ? 12 : 4, dt);
+      s.tread = damp(s.tread, goal.tread, 6, dt);
+      s.clench = damp(s.clench, goal.clench, 16, dt);
       s.jaw = damp(s.jaw, goal.jaw, 24, dt);
       s.hold = damp(s.hold, goal.hold, 16, dt);
       s.raise = damp(s.raise, goal.raise, 9, dt);
