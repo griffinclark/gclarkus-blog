@@ -9,6 +9,7 @@ const { home = false } = Astro.props;
 const currentPath = Astro.url.pathname;
 const links = [
   ...(home ? [] : [{ href: '/posts/', label: 'Writing' }]),
+  { href: '/vbear/', label: 'vbear' },
   { href: '/about/', label: 'About' },
   { href: '/search/', label: 'Search' },
   { href: '/subscribe/', label: 'Subscribe', accent: true },
