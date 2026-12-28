@@ -143,6 +143,8 @@ const emailSubscribeUrl = 'https://buttondown.com/api/emails/embed-subscribe/gcl
 </div>
 
 <script>
+  import { onEachPage } from '../scripts/each-page';
+
   const roleLabels = {
     'software-developer': 'software developer',
     'tech-executive': 'tech executive',
@@ -162,7 +164,7 @@ const emailSubscribeUrl = 'https://buttondown.com/api/emails/embed-subscribe/gcl
     }));
   };
 
-  document.querySelectorAll<HTMLFormElement>('[data-subscribe-form]').forEach((form) => {
+  function setUp(form: HTMLFormElement) {
     const profileStep = form.querySelector<HTMLElement>('[data-form-step="profile"]');
     const emailStep = form.querySelector<HTMLElement>('[data-form-step="email"]');
     const stepStatus = form.querySelector<HTMLElement>('[data-step-status]');
@@ -315,5 +317,9 @@ const emailSubscribeUrl = 'https://buttondown.com/api/emails/embed-subscribe/gcl
     });
 
     showStep('profile');
+  }
+
+  onEachPage(() => {
+    document.querySelectorAll<HTMLFormElement>('[data-subscribe-form]').forEach(setUp);
   });
 </script>
