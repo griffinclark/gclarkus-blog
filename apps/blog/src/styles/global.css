@@ -1202,6 +1202,14 @@ body.checklist-modal-open {
   }
 }
 
+/* Keeps the five header links on one line on phones. */
+@media (max-width: 480px) {
+  .site-header nav {
+    gap: 0 12px;
+    font-size: 1rem;
+  }
+}
+
 @media (prefers-reduced-motion: reduce) {
   html {
     scroll-behavior: auto;
