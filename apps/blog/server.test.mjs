@@ -483,3 +483,49 @@ test('the griffin hunts ground animals until knights drive it off', async () => 
   assert.ok(defended.every(({ band, held }) => band.knights.length > 0 && !held));
   assert.ok(onTheGround.length + defended.length > eaten.length - onTheGround.length);
 });
+
+test('the griffin keeps its legs and claws loose until it grips something', async () => {
+  const [{ Scene, Vector3 }, { mesh }, { createFlight }, { createGriffin }] = await Promise.all([
+    import('three'),
+    import('./src/scripts/griffin/model.js'),
+    import('./src/scripts/griffin/flight.js'),
+    import('./src/scripts/griffin/rig.js'),
+  ]);
+  const griffin = await createGriffin(new Scene(), undefined, async parts => mesh(parts));
+  const { state } = createFlight({ griffin });
+  const { legs } = griffin;
+  const joints = legs.flatMap(({ arm, shin, foot, thigh, shank, paw, toes }) => [
+    arm, shin, foot, thigh, shank, paw, ...toes.map(({ claw }) => claw),
+  ]);
+  /** How far each joint turns, and how far apart the two front legs get, in four seconds. */
+  const watch = () => {
+    const angles = joints.map(() => []);
+    let apart = 0;
+    for (let i = 0; i < 6 * 60; i++) {
+      state.time += 1 / 60;
+      state.phase += (2 * Math.PI) / 60;
+      griffin.pose(state, null, 1 / 60);
+      if (i < 2 * 60) continue; // lets the last pose settle
+      joints.forEach((joint, j) => angles[j].push(joint.rotation.x));
+      apart = Math.max(apart, Math.abs(legs[0].arm.rotation.x - legs[1].arm.rotation.x));
+    }
+    return { apart, turns: angles.map(a => Math.max(...a) - Math.min(...a)) };
+  };
+
+  const level = watch();
+  assert.ok(Math.min(...level.turns) > 0.15, `a joint is stiff: ${level.turns}`);
+  assert.ok(level.apart > 0.1, 'the front legs move in lockstep');
+
+  state.hold = state.reach = 1;
+  watch();
+  for (const { arm, toes } of legs) {
+    assert.ok(toes.every(({ claw }) => claw.rotation.x > 0.9), 'the talons are not closed');
+    assert.ok(Number.isFinite(arm.rotation.x));
+  }
+  const carried = [new Vector3(), new Vector3()];
+  carried.forEach(out => {
+    watch();
+    legs[0].arm.parent.worldToLocal(legs[0].foot.getWorldPosition(out));
+  });
+  assert.ok(carried[0].distanceTo(carried[1]) < 0.05, 'the catch slips');
+});
