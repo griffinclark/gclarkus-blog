@@ -16,6 +16,7 @@ import { renderLivePostBody } from './src/lib/live-content.ts';
 import { normalizeSavedPostHtml } from './src/lib/post-headings.ts';
 import { parseSeriesTitle } from './src/lib/series.ts';
 import { resolveVideo } from './src/lib/video.ts';
+import { readSetting, settingCookie } from './src/scripts/griffin-setting.ts';
 import { isSlowNetwork } from './src/scripts/slow-network.ts';
 
 test('cleans pasted Markdown title markers and preserves headline punctuation', () => {
@@ -424,4 +425,18 @@ test('recognizes slow networks with and without the browser reporting them', () 
   assert.equal(isSlowNetwork(undefined, [download(20_000, 400), download(20_000, 80)]), false);
   assert.equal(isSlowNetwork(undefined, [download(900, 400), download(0, 5)]), false);
   assert.equal(isSlowNetwork(undefined, []), false);
+});
+
+test('keeps the griffin animation choice in a cookie', () => {
+  assert.equal(
+    settingCookie('paused', true),
+    'gc-griffin-animation=paused; Path=/; Max-Age=31536000; SameSite=Lax; Secure',
+  );
+  assert.doesNotMatch(settingCookie('off', false), /Secure/); // http://localhost
+
+  assert.equal(readSetting('theme=dark; gc-griffin-animation=off; other=1'), 'off');
+  assert.equal(readSetting('gc-griffin-animation=paused'), 'paused');
+  assert.equal(readSetting(''), null);
+  assert.equal(readSetting('gc-griffin-animation=sideways'), null);
+  assert.equal(readSetting('not-gc-griffin-animation=off'), null);
 });

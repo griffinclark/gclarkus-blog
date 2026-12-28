@@ -1,14 +1,15 @@
 /*
- * Decides whether the homepage griffin moves, and runs its controls. The animation is
- * about 125 KB compressed, so it loads after everything else and only when it is wanted.
+ * Decides whether the griffin moves, and runs its controls. The animation is about
+ * 125 KB compressed, so it loads after everything else and only when it is wanted.
+ * This runs once per visit: the element it controls is carried from page to page.
  */
+import { type GriffinSetting, readSetting, settingCookie } from './griffin-setting';
 import type { createHunt } from './griffin/hunt.js';
 import { isSlowNetwork } from './slow-network';
 
 type Hunt = Awaited<ReturnType<typeof createHunt>>;
 type State = 'still' | 'loading' | 'playing' | 'paused' | 'failed';
 
-const PREFERENCE_KEY = 'gc-griffin-animation';
 const PATIENCE_MS = 6_000; // how long an unrequested download may take
 const MAX_RESTARTS = 2;
 
@@ -72,8 +73,11 @@ function setUp(panel: HTMLElement) {
       });
       if (signal.aborted) return ready.destroy();
       hunt = ready;
-      hunt.play();
-      show('playing');
+      if (savedSetting() === 'paused') show('paused');
+      else {
+        hunt.play();
+        show('playing');
+      }
       score.textContent = `${matchMedia('(pointer: coarse)').matches ? 'Tap' : 'Click'} the sky to release prey`;
     } catch (error) {
       if (signal.aborted) return;
@@ -94,7 +98,7 @@ function setUp(panel: HTMLElement) {
     const restart = () => {
       if (document.hidden) return;
       document.removeEventListener('visibilitychange', restart);
-      if (state === 'still' && readPreference() !== 'off') void start(false);
+      if (state === 'still' && savedSetting() !== 'off') void start(false);
     };
     document.addEventListener('visibilitychange', restart);
     restart();
@@ -104,33 +108,38 @@ function setUp(panel: HTMLElement) {
     if (state === 'playing') {
       hunt?.pause();
       show('paused');
+      save('paused');
     } else if (state === 'paused') {
       hunt?.play();
       show('playing');
+      save('on');
     }
   });
 
   toggle.addEventListener('click', () => {
     if (state === 'still' || state === 'failed') {
-      savePreference('on');
+      save('on');
       void start(true);
     } else {
-      savePreference('off');
+      save('off');
       stop();
     }
   });
 
   reducedMotion.addEventListener('change', () => {
-    if (reducedMotion.matches && readPreference() !== 'on') stop();
+    if (reducedMotion.matches && savedSetting() !== 'on') stop();
   });
 
   find('controls').hidden = false;
 
+  const setting = savedSetting();
+  if (setting) save(setting); // Safari forgets a script's cookies after a week, so renew it
+
   whenIdle(() => {
     if (state !== 'still') return;
-    const preference = readPreference();
-    if (preference === 'off' || isSlowNetwork()) return;
-    if (reducedMotion.matches && preference !== 'on') return;
+    const setting = savedSetting();
+    if (setting === 'off' || isSlowNetwork()) return;
+    if (reducedMotion.matches && !setting) return;
     void start(false);
   });
 }
@@ -145,18 +154,18 @@ function whenIdle(callback: () => void) {
   else window.addEventListener('load', wait, { once: true });
 }
 
-// Storage can be blocked. The choice then lasts for this page only.
-function readPreference() {
+// Cookies can be blocked. The choice then lasts until the next full page load.
+function savedSetting() {
   try {
-    return localStorage.getItem(PREFERENCE_KEY);
+    return readSetting(document.cookie);
   } catch {
     return null;
   }
 }
 
-function savePreference(preference: 'on' | 'off') {
+function save(setting: GriffinSetting) {
   try {
-    localStorage.setItem(PREFERENCE_KEY, preference);
+    document.cookie = settingCookie(setting, location.protocol === 'https:');
   } catch {
     // Nothing to do.
   }

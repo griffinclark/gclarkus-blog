@@ -43,7 +43,6 @@ const MAX_QUEUE_SIZE = 100;
 const banner = document.querySelector<HTMLElement>('[data-analytics-consent]');
 const acceptButton = banner?.querySelector<HTMLButtonElement>('[data-analytics-accept]');
 const declineButton = banner?.querySelector<HTMLButtonElement>('[data-analytics-decline]');
-const settingsButtons = document.querySelectorAll<HTMLButtonElement>('[data-analytics-settings]');
 
 let started = false;
 let instrumented = false;
@@ -53,17 +52,24 @@ let sequence = 0;
 let visitorId = '';
 let session: SessionRecord | null = null;
 let lastEngagementAt = Date.now();
-let activeSearchTerm = '';
-let lastTrackedSearch = '';
 let vitalsSent = false;
 let lcp = 0;
 let cls = 0;
 let inp = 0;
+
+// Pages change without a reload, so these start over in startPage().
+let page = getPageContext();
+let referrer = document.referrer;
 let pageStartedAt = Date.now();
 let pageActiveMs = 0;
 let pageMaxScrollDepth = 0;
 let pageInteractionCount = 0;
 let pageSummarySent = false;
+let activeSearchTerm = '';
+let lastTrackedSearch = '';
+let searchTimer: number | undefined;
+let videoObserver: IntersectionObserver | undefined;
+const scrollMilestones = new Set<number>();
 
 function readStored<T>(key: string): T | null {
   try {
@@ -203,7 +209,6 @@ function scheduleFlush() {
 
 function track(name: string, properties: AnalyticsProperties = {}, immediate = false) {
   if (!started || !session) return;
-  const page = getPageContext();
   const attributedProperties =
     name.startsWith('subscribe_') && session.lastContentPath
       ? { ...properties, sourcePath: session.lastContentPath }
@@ -265,13 +270,13 @@ async function flush(useBeacon = false) {
 }
 
 function pageViewProperties(newPageSession: boolean) {
-  const referrer = document.referrer ? new URL(document.referrer) : null;
-  const isSameOrigin = referrer?.origin === window.location.origin;
+  const source = referrer ? new URL(referrer) : null;
+  const isSameOrigin = source?.origin === window.location.origin;
   const params = new URLSearchParams(window.location.search);
   return {
     newPageSession,
-    referrerHost: referrer?.hostname || '(direct)',
-    referrerPath: isSameOrigin ? referrer?.pathname || '' : '',
+    referrerHost: source?.hostname || '(direct)',
+    referrerPath: isSameOrigin ? source?.pathname || '' : '',
     utmSource: params.get('utm_source') || '',
     utmMedium: params.get('utm_medium') || '',
     utmCampaign: params.get('utm_campaign') || '',
@@ -280,31 +285,26 @@ function pageViewProperties(newPageSession: boolean) {
   };
 }
 
-function startEngagementTracking() {
+/** Records the time since the last check, unless it is too short to matter. */
+function trackEngagement() {
+  const engagedMs = Math.min(Date.now() - lastEngagementAt, ENGAGEMENT_INTERVAL_MS);
+  if (engagedMs < 1_000 || !session) return;
   lastEngagementAt = Date.now();
+  pageActiveMs += engagedMs;
+  const firstEngagementInSession = !session.engaged;
+  session.engaged = true;
+  writeStored(SESSION_KEY, session);
+  track('engagement', { engagedMs, firstEngagementInSession });
+}
 
+function startEngagementTracking() {
   window.setInterval(() => {
-    if (document.visibilityState !== 'visible' || !session) return;
-    const now = Date.now();
-    const engagedMs = Math.min(now - lastEngagementAt, ENGAGEMENT_INTERVAL_MS);
-    lastEngagementAt = now;
-    pageActiveMs += engagedMs;
-    const firstEngagementInSession = !session.engaged;
-    session.engaged = true;
-    writeStored(SESSION_KEY, session);
-    track('engagement', { engagedMs, firstEngagementInSession });
+    if (document.visibilityState === 'visible') trackEngagement();
   }, ENGAGEMENT_INTERVAL_MS);
 
   document.addEventListener('visibilitychange', () => {
     if (document.visibilityState === 'hidden') {
-      const engagedMs = Math.min(Date.now() - lastEngagementAt, ENGAGEMENT_INTERVAL_MS);
-      if (engagedMs >= 1_000 && session) {
-        pageActiveMs += engagedMs;
-        const firstEngagementInSession = !session.engaged;
-        session.engaged = true;
-        writeStored(SESSION_KEY, session);
-        track('engagement', { engagedMs, firstEngagementInSession });
-      }
+      trackEngagement();
       lastEngagementAt = Date.now();
       sendVitals();
       void flush(true);
@@ -314,25 +314,17 @@ function startEngagementTracking() {
   });
 }
 
-function startScrollTracking() {
-  const milestones = [25, 50, 75, 90, 100];
-  const seen = new Set<number>();
-
-  const check = () => {
-    const root = document.documentElement;
-    const available = root.scrollHeight - window.innerHeight;
-    const depth = available <= 0 ? 100 : Math.round((window.scrollY / available) * 100);
-    pageMaxScrollDepth = Math.max(pageMaxScrollDepth, Math.min(depth, 100));
-    for (const milestone of milestones) {
-      if (depth >= milestone && !seen.has(milestone)) {
-        seen.add(milestone);
-        track('scroll_depth', { depth: milestone });
-      }
+function trackScroll() {
+  const root = document.documentElement;
+  const available = root.scrollHeight - window.innerHeight;
+  const depth = available <= 0 ? 100 : Math.round((window.scrollY / available) * 100);
+  pageMaxScrollDepth = Math.max(pageMaxScrollDepth, Math.min(depth, 100));
+  for (const milestone of [25, 50, 75, 90, 100]) {
+    if (depth >= milestone && !scrollMilestones.has(milestone)) {
+      scrollMilestones.add(milestone);
+      track('scroll_depth', { depth: milestone });
     }
-  };
-
-  document.addEventListener('scroll', check, { passive: true });
-  check();
+  }
 }
 
 function linkRegion(link: HTMLAnchorElement) {
@@ -406,10 +398,11 @@ function startCopyTracking() {
 }
 
 function startVideoTracking() {
+  videoObserver?.disconnect();
   const videos = document.querySelectorAll<HTMLElement>('[data-analytics-video]');
   if (videos.length === 0 || !('IntersectionObserver' in window)) return;
 
-  const observer = new IntersectionObserver((entries) => {
+  const observer = (videoObserver = new IntersectionObserver((entries) => {
     for (const entry of entries) {
       if (!entry.isIntersecting || entry.intersectionRatio < 0.5) continue;
       const element = entry.target as HTMLElement;
@@ -420,20 +413,18 @@ function startVideoTracking() {
       });
       observer.unobserve(element);
     }
-  }, { threshold: 0.5 });
+  }, { threshold: 0.5 }));
 
   videos.forEach((video) => observer.observe(video));
 }
 
 function startSearchTracking() {
-  const input = document.querySelector<HTMLInputElement>('[data-search-input]');
-  if (!input) return;
-
-  let timer: number | undefined;
-  input.addEventListener('input', () => {
+  document.addEventListener('input', (event) => {
+    const input = event.target;
+    if (!(input instanceof HTMLInputElement) || !input.matches('[data-search-input]')) return;
     activeSearchTerm = input.value.trim().slice(0, 100);
-    window.clearTimeout(timer);
-    timer = window.setTimeout(() => {
+    window.clearTimeout(searchTimer);
+    searchTimer = window.setTimeout(() => {
       if (
         activeSearchTerm.length >= 2 &&
         activeSearchTerm !== lastTrackedSearch
@@ -518,12 +509,26 @@ function sendPageSummary() {
   });
 }
 
-function startAnalytics() {
-  if (started || hasPrivacySignal()) return;
-  started = true;
-  pageStartedAt = Date.now();
+/** Closes the books on a page as the visitor leaves it. */
+function finishPage() {
+  window.clearTimeout(searchTimer);
+  trackEngagement();
+  sendPageSummary();
+  sendVitals();
+}
+
+function startPage() {
+  page = getPageContext();
+  pageStartedAt = lastEngagementAt = Date.now();
+  pageActiveMs = 0;
+  pageMaxScrollDepth = 0;
+  pageInteractionCount = 0;
+  pageSummarySent = false;
+  activeSearchTerm = '';
+  lastTrackedSearch = '';
+  scrollMilestones.clear();
+
   const { isNewSession, isNewVisitor } = createIdentity();
-  const page = getPageContext();
   if (session && page.pageType === 'post') {
     session.lastContentPath = page.path;
   }
@@ -537,14 +542,21 @@ function startAnalytics() {
     track('session_start', { newVisitor: isNewVisitor });
   }
   track('page_view', pageViewProperties(!pageSeen), true);
+  trackScroll();
+  startVideoTracking();
+}
+
+function startAnalytics() {
+  if (started || hasPrivacySignal()) return;
+  started = true;
+  startPage();
 
   if (!instrumented) {
     instrumented = true;
     startEngagementTracking();
-    startScrollTracking();
+    document.addEventListener('scroll', trackScroll, { passive: true });
     startClickTracking();
     startCopyTracking();
-    startVideoTracking();
     startSearchTracking();
     startWebVitalsTracking();
 
@@ -566,20 +578,21 @@ function startAnalytics() {
     });
 
     window.addEventListener('pagehide', () => {
-      const engagedMs = Math.min(Date.now() - lastEngagementAt, ENGAGEMENT_INTERVAL_MS);
-      if (engagedMs >= 1_000 && session) {
-        pageActiveMs += engagedMs;
-        const firstEngagementInSession = !session.engaged;
-        session.engaged = true;
-        writeStored(SESSION_KEY, session);
-        track('engagement', { engagedMs, firstEngagementInSession });
-      }
-      sendPageSummary();
-      sendVitals();
+      finishPage();
       void flush(true);
     });
   }
 }
+
+document.addEventListener('astro:before-swap', (event) => {
+  finishPage(); // also stops loading times from being credited to a later page
+  void flush();
+  referrer = event.from.href;
+});
+
+document.addEventListener('astro:after-swap', () => {
+  if (started) startPage();
+});
 
 acceptButton?.addEventListener('click', () => {
   if (hasPrivacySignal()) {
@@ -605,8 +618,10 @@ declineButton?.addEventListener('click', () => {
   hideBanner();
 });
 
-settingsButtons.forEach((button) => {
-  button.addEventListener('click', showBanner);
+document.addEventListener('click', (event) => {
+  if (event.target instanceof Element && event.target.closest('[data-analytics-settings]')) {
+    showBanner();
+  }
 });
 
 if (hasPrivacySignal()) {
