@@ -17,7 +17,6 @@ import { normalizeSavedPostHtml } from './src/lib/post-headings.ts';
 import { parseSeriesTitle } from './src/lib/series.ts';
 import { resolveVideo } from './src/lib/video.ts';
 import { createWheelZoom } from './src/scripts/griffin/wheel.js';
-import { isSlowNetwork } from './src/scripts/slow-network.ts';
 
 test('cleans pasted Markdown title markers and preserves headline punctuation', () => {
   assert.equal(normalizePostTitle('  ## C# & #hashtags? ###  '), 'C# & #hashtags?');
@@ -407,27 +406,6 @@ test('serves the smallest copy of a script that the browser accepts', async (t) 
   assert.deepEqual(await resolveEncoding(script, 'identity'), identity);
   assert.deepEqual(await resolveEncoding(script, undefined), identity);
   assert.deepEqual(await resolveEncoding(plain, 'br, gzip'), { file: plain });
-});
-
-test('recognizes slow networks with and without the browser reporting them', () => {
-  const download = (transferSize, milliseconds) => ({
-    transferSize,
-    requestStart: 100,
-    responseEnd: 100 + milliseconds,
-  });
-
-  assert.equal(isSlowNetwork({ effectiveType: '4g', saveData: true }, []), true);
-  assert.equal(isSlowNetwork({ effectiveType: '2g' }, []), true);
-  assert.equal(isSlowNetwork({ effectiveType: 'slow-2g' }, []), true);
-  assert.equal(isSlowNetwork({ effectiveType: '3g' }, []), false); // Chrome often guesses this on a fast one
-  assert.equal(isSlowNetwork({ effectiveType: '4g' }, [download(20_000, 2_000)]), false);
-
-  // Safari and Firefox: judged by the best download on the page.
-  assert.equal(isSlowNetwork(undefined, [download(20_000, 3_000)]), true);
-  assert.equal(isSlowNetwork(undefined, [download(20_000, 400)]), false);
-  assert.equal(isSlowNetwork(undefined, [download(20_000, 3_000), download(20_000, 80)]), false);
-  assert.equal(isSlowNetwork(undefined, [download(900, 3_000), download(0, 5)]), false);
-  assert.equal(isSlowNetwork(undefined, []), false);
 });
 
 test('the scroll wheel moves the griffin camera, and lets the page scroll at the limits', () => {

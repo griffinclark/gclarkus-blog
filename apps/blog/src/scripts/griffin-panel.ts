@@ -1,14 +1,13 @@
 /*
- * Decides whether the griffin moves. The animation is about 130 KB compressed, so it
- * loads after everything else and only when it is wanted.
+ * Starts the griffin on every connection, however slow, unless the visitor's device asks
+ * for reduced motion. The animation is about 130 KB compressed, so it loads after
+ * everything else, and the still picture shows until it is ready.
  * This runs once per visit: the element it fills is carried from page to page.
  */
 import type { createHunt } from './griffin/hunt.js';
-import { isSlowNetwork } from './slow-network';
 
 type Hunt = Awaited<ReturnType<typeof createHunt>>;
 
-const PATIENCE_MS = 6_000; // how long the download may take
 const MAX_RESTARTS = 2;
 
 const panel = document.querySelector<HTMLElement>('[data-griffin]');
@@ -34,7 +33,6 @@ function setUp(panel: HTMLElement) {
   async function start() {
     if (reducedMotion.matches) return;
     const { signal } = (attempt = new AbortController());
-    const patience = setTimeout(stop, PATIENCE_MS);
 
     try {
       const { createHunt } = await import('./griffin/hunt.js');
@@ -47,8 +45,6 @@ function setUp(panel: HTMLElement) {
       hint.textContent = `${matchMedia('(pointer: coarse)').matches ? 'Tap' : 'Click'} the sky to release prey`;
     } catch (error) {
       if (!signal.aborted) console.warn('The griffin animation could not start.', error);
-    } finally {
-      clearTimeout(patience);
     }
   }
 
@@ -71,9 +67,7 @@ function setUp(panel: HTMLElement) {
     if (reducedMotion.matches) stop();
   });
 
-  whenIdle(() => {
-    if (!isSlowNetwork()) void start();
-  });
+  whenIdle(() => void start());
 }
 
 /** Waits for the page to finish loading, then for a quiet moment. */
