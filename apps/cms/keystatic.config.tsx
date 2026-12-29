@@ -346,7 +346,7 @@ export default config({
         }),
         portrait: fields.image({
           label: 'Portrait',
-          description: 'A portrait-oriented photo works best.',
+          description: 'A landscape photo works best.',
           directory: 'src/assets',
           publicPath: '@assets/',
           validation: { isRequired: true },

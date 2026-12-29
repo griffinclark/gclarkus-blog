@@ -28,8 +28,8 @@ const { title, description, portraitAlt, imageUrl, preview } = Astro.props;
         <Image
           src={portrait}
           alt={portraitAlt}
-          widths={[320, 480, 640, 957]}
-          sizes="(max-width: 700px) min(calc(100vw - 48px), 320px), 240px"
+          widths={[480, 768, 1080, 1440]}
+          sizes="(max-width: 728px) calc(100vw - 48px), 680px"
           format="webp"
           quality={85}
           loading="eager"

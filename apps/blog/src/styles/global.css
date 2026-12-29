@@ -611,23 +611,15 @@ main {
 
 /* About */
 .about__portrait {
-  width: 240px;
-  margin: 8px 0 24px 32px;
-  float: right;
+  margin-bottom: 32px;
 }
 
 .about__portrait img {
   width: 100%;
   height: auto;
   border-radius: 8px;
-  aspect-ratio: 3 / 4;
+  aspect-ratio: 3 / 2;
   object-fit: cover;
-}
-
-.about::after {
-  display: block;
-  clear: both;
-  content: '';
 }
 
 /* Buttons and fields */
@@ -1172,12 +1164,6 @@ body.checklist-modal-open {
   .prose {
     font-size: 1.125rem;
     line-height: 1.65;
-  }
-
-  .about__portrait {
-    width: min(100%, 320px);
-    margin: 0 0 28px;
-    float: none;
   }
 
   .subscribe-card {
